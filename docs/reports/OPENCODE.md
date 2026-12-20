@@ -75,7 +75,7 @@ Ghi nối tiếp theo [AGENT.md](../../AGENT.md). Mỗi lượt ghi giờ bắt 
 - Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định: Dừng tại S01, trạng thái `READY_FOR_REVIEW`. Đề nghị Codex kiểm tra hash `5662883a…259e9`, chạy lại `python -B scripts/check_s01.py`, `python -B -m unittest -v tests.test_trace_clock`, `python -B scripts/check_scope.py` và xác nhận đóng S01.
 
 ### S01 · S01-OC · lượt 3 · READY_FOR_REVIEW
-- Giờ bắt đầu / kết thúc: 2026-12-20T09:14:04+07:00 / 2026-12-20T09:18:19+07:00
+- Giờ bắt đầu / kết thúc: 2026-12-20T09:14:04+07:00 / 2026-12-20T09:18:51+07:00
 - Mục tiêu và phạm vi: Khắc phục CX5 theo mục `S01 · S01-CX · lượt 2` và bổ sung kỹ thuật S01 lượt 3. Giữ nguyên chữ ký, kiểu trả về `float`, quy ước thập phân và validation S01 của `finish_time_s`; bổ sung `finish_time_exact_s(rates_mbps, start_s, size_bytes) -> Fraction`, chấp nhận `Fraction` tại riêng `start_s`, dùng chung lõi tính toán và không ép `Fraction` sang `float` giữa các lượt tải khi dùng API chính xác. Chỉ sửa `ml/environments/trace_clock.py` và nối file này.
 - Nguyên nhân gốc:
   - `finish_time_s` trả `float` nên thông tin dưới 1 ulp của thời điểm trung gian bị mất. Với `r = [0.1 + 0.7, 4, 0, 0, 4]`, lượt 100000 byte kết thúc chính xác ở `1 + 1/40000000000000000` s nhưng `float` thành `1.0`; lượt 500000 byte dùng lại `1.0` mất phần lẻ nên quyết định sai khi qua khoảng mất mạng (trả `2.0` s thay vì `4 + 1/40000000000000000` s). Trên `r[:2]`, bản gộp ném `TraceExhausted` nhưng bản chia lượt báo xong. Không thể khôi phục phần đã mất từ một `float` thuần.
