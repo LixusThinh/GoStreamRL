@@ -195,3 +195,79 @@ Ghi nối tiếp theo [AGENT.md](../../AGENT.md). Mỗi lượt ghi giờ bắt 
   - Lưu ý sử dụng cho các phiên sau (đã chốt trong Codex lượt 3): simulator nối chuỗi segment phải dùng `finish_time_exact_s` và truyền trực tiếp `Fraction`; `finish_time_s` chỉ dành cho đầu ra tương thích dạng `float`.
 - Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
   - Chuyển trạng thái sang `READY_FOR_REVIEW` (`FINAL SIGN-OFF` hoàn tất). Dừng tại S01 và bàn giao để Codex nghiệm thu `ACCEPTED` và đóng S01.
+
+### S02 · S02-AG · lượt 1 · WAITING_IMPL
+- Giờ bắt đầu / kết thúc: 2026-12-20T09:35:45+07:00 / 2026-12-20T09:38:55+07:00
+- Mục tiêu và phạm vi:
+  - Giai đoạn 1: Thiết kế bộ kiểm thử độc lập `tests/test_playback.py` hoàn toàn từ đặc tả [S02](../sessions/S02.md) trước khi đọc `ml/environments/playback.py` và không đọc fixture Codex; đối chiếu chính xác bằng `fractions.Fraction` cho đủ 17 hạng mục bắt buộc và 7 nhóm phản ví dụ trọng tâm.
+  - Giai đoạn 2: Review logic, bất biến, việc sử dụng `finish_time_exact_s`, kiểm tra không ép `float` trung gian, đối chiếu SHA-256 với báo cáo OpenCode và chạy toàn bộ bộ lệnh nghiệm thu S01 + S02. Ghi `WAITING_IMPL` nếu chưa có báo cáo bàn giao cuối S02 từ OpenCode.
+  - Phạm vi ghi: chỉ `tests/test_playback.py` và `docs/reports/ANTIGRAVITY.md` trên nhánh `feature/s02-playback-buffer`. Không sửa code sản phẩm, không sửa S01/fixture/hợp đồng, không đổi nhánh, không commit/push.
+- File đã tạo hoặc sửa:
+  - `tests/test_playback.py` (tạo mới — **22 phương thức** unittest độc lập; SHA-256: `fb37a56ab416e2b40e766a5f7e14b54b8b7515bf9785f22bc15cad9ee687e657`)
+  - `docs/reports/ANTIGRAVITY.md` (mục này)
+- Đã xong và bằng chứng:
+  - **Giai đoạn 1 — Bộ kiểm thử độc lập `tests/test_playback.py`** (so sánh `Fraction` chính xác qua `assertExactFraction` và kiểm tra đủ mọi bất biến từng bước + toàn phiên qua `assertPlaybackInvariants`):
+    - Dataclass `frozen=True`, thứ tự trường cố định của `PlaybackStep`/`PlaybackResult`, chữ ký keyword-only (`start_s=0`, `capacity_s=30`) và kiểu dữ liệu trả về (`Fraction`, `tuple`, `int` không phải `bool`).
+    - Tách startup delay khỏi rebuffer và `stall_count` (mất mạng 3 s đầu chỉ tính `startup_s = 4`, `rebuffer_s = 0`, `stall_count = 0`; kết hợp startup + nhiều lần đứng hình thật).
+    - Cạn buffer đúng lúc segment về (`d == b` → `stall_s = 0`, `stall_count = 0`, cả trước và sau chủ động chờ; thêm `+1` byte → `stall_s = 1/125_000`, `stall_count = 1`).
+    - Chủ động chờ & không cộng trùng `wait_s` vào `end_s` (`end_s - start_s == startup_s + sum(D) + rebuffer_s`), bảo vệ tràn buffer khi `D == C` (không làm rơi video).
+    - Đồng hồ mạng tiến trong lúc chờ ở cả hai chiều: chờ bỏ qua đoạn mất mạng `[1, 4)` và chờ đẩy mốc yêu cầu rơi vào đoạn mất mạng `[3, 5)`.
+    - Thời lượng segment biến đổi (`int`, `float` thập phân `1.5`/`0.3`, `Fraction(7, 3)`) với `start_s = 0.2`, `capacity_s = 4.5`.
+    - Segment 0 byte ở đầu (trong mất mạng), ở giữa, tại đúng cuối trace (kể cả sau khi chờ đủ `D == C`), và phát nốt buffer dài vượt cuối trace (trace 1 s tải segment 10 s → `end_s = 11`).
+    - 3 phản ví dụ bảo toàn `Fraction` cực sát biên dưới 1 ulp: (a) CX5 `[0.8, 4, 0, 0, 4]` so với `[0.1 + 0.7, 4, 0, 0, 4]` làm đổi `stall_count` từ 0 sang 1 và `rebuffer_s` từ 0 sang 2 s; (b) `duration_0 = 1 - 1/10**30` làm đổi `stall_count` từ 0 sang 1 với `stall_s = 1/10**30`; (c) `capacity_s = 4 - 1/10**30` kích hoạt chờ `1/10**30` s đẩy lượt 2 qua mất mạng `[2, 4)` gây stall `1 + 1/10**30` s.
+    - Hết trace (`TraceExhausted`): ở segment đầu, segment sau, ca CX5 `[0.1 + 0.7, 4]`, chờ vượt cuối trace với cả `size > 0` và `size == 0` (kể cả vượt `1/10**30` s — phải là `TraceExhausted`, không được ném `ValueError`), tải dương đúng cuối trace, và `size_bytes = 10**5000`.
+    - Validation toàn bộ đầu vào trước khi tải (`ValueError` cho mọi container/kiểu/biên sai ở `rates_mbps`, `start_s`, `capacity_s`, `segments`, kể cả segment cuối lỗi khi segment đầu sẽ gây `TraceExhausted`), bất biến đầu vào (list lồng list không bị sửa ở cả nhánh thành công lẫn lỗi) và tính tất định qua 20 lần gọi xen kẽ.
+  - **Giai đoạn 2 — Review sơ bộ `ml/environments/playback.py` đang có trong working tree** (SHA-256: `23559e457c94698ceea06008f7b0e66b1ee4510362700816137a699c38d3a4bf`; chưa thể đối chiếu chéo hash vì `docs/reports/OPENCODE.md` mới dừng ở S01 lượt 3, chưa có báo cáo bàn giao S02):
+    - Đọc toàn bộ 202 dòng `ml/environments/playback.py`:
+      - Hai dataclass `@dataclass(frozen=True)` đúng tên và thứ tự trường; tất cả trường `_s` là `Fraction`, `steps` là `tuple`, `stall_count` là `int`.
+      - Sử dụng đúng `finish_time_exact_s` của S01 (dòng 15, 138, 163), tuyệt đối không dùng `finish_time_s` và không có bất kỳ phép ép `float` trung gian hay epsilon nào.
+      - Kiểm tra toàn bộ đầu vào (`rates_mbps`, `start_s`, `capacity_s`, toàn bộ `segments`) trước khi vào vòng lặp tải; phân biệt đúng `start_s` ban đầu ngoài biên (`ValueError`) với `request_s > trace_end_s` sau khi chờ (`TraceExhausted`, dòng 159–162).
+      - Chuyển trạng thái `w = max(0, B + D - C)`, `b = B - w`, `req = t + w`, `d = f - req`, tách `startup_s` ở bước 0 khỏi `stall_s = max(0, d - b)` ở bước sau, cập nhật `B = max(0, b - d) + D`, và `end_s = time_s + buffer_s` thỏa mọi bất biến S02.
+      - Stress-test bổ sung qua `python -B -c`: `capacity_s = duration_s = 10**5000` chạy chính xác không tràn `str`/`float`; 100 segment trên trace 1000 s mất ~47.3 ms và bảo toàn thời gian chính xác.
+- Lệnh đã chạy, kết quả, số test, phần chưa chạy và lý do:
+  - `git status --short --branch`: nhánh `feature/s02-playback-buffer...origin/feature/s02-playback-buffer`.
+  - `ast.parse` trên `tests/test_playback.py`: hợp lệ.
+  - SHA-256 `tests/test_playback.py`: `fb37a56ab416e2b40e766a5f7e14b54b8b7515bf9785f22bc15cad9ee687e657`.
+  - SHA-256 `ml/environments/playback.py` (bản đang có trong working tree): `23559e457c94698ceea06008f7b0e66b1ee4510362700816137a699c38d3a4bf`.
+  - `python -B scripts/check_s01.py`: **`PASS` 6/6** fixture S01.
+  - `python -B -m unittest -v tests.test_trace_clock`: **`Ran 61 tests in 0.068s — OK`**.
+  - `python -B scripts/check_s02.py`: `Verified 12 S02 fixture timelines`, **`PASS` 12/12** fixture S02.
+  - `python -B -m unittest -v tests.test_playback`: **`Ran 22 tests in 0.015s — OK`** (22/22 test độc lập đạt).
+  - `python -B -m unittest discover -s tests`: **`Ran 83 tests in 0.075s — OK`** (61 S01 + 22 S02).
+  - `python -B scripts/check_s02_scope.py`: `S02 scope OK` (chỉ có `docs/reports/ANTIGRAVITY.md`, `ml/environments/playback.py`, `tests/test_playback.py`).
+  - `git diff --check`: thoát 0, không có lỗi khoảng trắng/xung đột.
+  - Phần chưa xong và lý do: chưa thể đối chiếu SHA-256 `ml/environments/playback.py` với báo cáo bàn giao cuối của OpenCode vì `docs/reports/OPENCODE.md` chưa có mục `S02 · S02-OC · lượt 1` tại thời điểm 09:38:55+07:00.
+- Vấn đề, cách tái hiện, rủi ro còn lại:
+  - Trên bản `ml/environments/playback.py` hash `23559e457c94698ceea06008f7b0e66b1ee4510362700816137a699c38d3a4bf`: **không phát hiện lỗi logic, sai đơn vị hay vi phạm bất biến nào**.
+  - Ghi nhận nhẹ (không chặn, đúng hợp đồng): vòng lặp gọi `finish_time_exact_s(rates, ...)` lặp lại bước validate toàn bộ `rates` ở mỗi segment (`O(M * N)` nhẹ, thực đo 47 ms cho 100 segment / 1000 s trace).
+  - Rủi ro đồng bộ bàn giao: OpenCode chưa ghi mục báo cáo cuối S02 vào `docs/reports/OPENCODE.md`, nên trạng thái ghi `WAITING_IMPL` theo đúng quy tắc để tránh chốt trước khi đối chiếu hash bản cuối.
+- Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
+  - Dừng tại S02 với trạng thái `WAITING_IMPL` (đã bàn giao đủ bộ 22 test độc lập và kết quả review sơ bộ trên hash `23559e45…8d3a4bf`).
+  - Bước tiếp: sau khi OpenCode hoàn tất mục `S02 · S02-OC · lượt 1` trong `docs/reports/OPENCODE.md`, đối chiếu SHA-256: nếu khớp `23559e457c94698ceea06008f7b0e66b1ee4510362700816137a699c38d3a4bf` thì xác nhận chốt `READY_FOR_REVIEW`; nếu hash thay đổi thì review phần sửa và chạy lại toàn bộ bộ lệnh S01 + S02 trước khi Codex nghiệm thu.
+
+### S02 · S02-AG · lượt 2 (FINAL SIGN-OFF) · READY_FOR_REVIEW
+- Giờ bắt đầu / kết thúc: 2026-12-20T09:56:32+07:00 / 2026-12-20T09:56:45+07:00
+- Mục tiêu và phạm vi: Xác nhận bàn giao cuối (`FINAL SIGN-OFF`) cho S02 trên nhánh `feature/s02-playback-buffer` sau khi OpenCode hoàn tất mục `S02 · S02-OC · lượt 1` và Codex kết luận kỹ thuật `ACCEPTED` (`S02 · S02-CX · lượt 1`). Đối chiếu SHA-256 code và test hiện tại với báo cáo OpenCode, Codex và bản đã review ở `S02-AG · lượt 1`. Chỉ sửa `docs/reports/ANTIGRAVITY.md`; không sửa code hay test, không commit/push, không mở S03.
+- File đã tạo hoặc sửa:
+  - `docs/reports/ANTIGRAVITY.md` (nối mục xác nhận này)
+- Đã xong và bằng chứng:
+  - **Đối chiếu SHA-256 khớp tuyệt đối** lúc `2026-12-20T09:56:32+07:00` giữa cây làm việc hiện tại, báo cáo `S02 · S02-OC · lượt 1`, báo cáo `S02 · S02-CX · lượt 1` và phiên bản đã được Antigravity review toàn bộ 202 dòng ở `S02 · S02-AG · lượt 1`:
+    - `ml/environments/playback.py`: `23559e457c94698ceea06008f7b0e66b1ee4510362700816137a699c38d3a4bf`
+    - `tests/test_playback.py`: `fb37a56ab416e2b40e766a5f7e14b54b8b7515bf9785f22bc15cad9ee687e657`
+  - Vì cả hai hash hoàn toàn không đổi, xác nhận toàn bộ kết quả review logic và kết quả chạy bộ lệnh nghiệm thu ở `S02 · S02-AG · lượt 1` vẫn hợp lệ cho bản nộp cuối:
+    - `python -B scripts/check_s01.py`: 6/6 PASS
+    - `python -B -m unittest -v tests.test_trace_clock`: 61/61 OK
+    - `python -B scripts/check_s02.py`: 12/12 PASS
+    - `python -B -m unittest -v tests.test_playback`: 22/22 OK
+    - `python -B -m unittest discover -s tests`: 83/83 OK
+    - `python -B scripts/check_s02_scope.py` và `git diff --check`: sạch, đúng phạm vi S02.
+- Lệnh đã chạy, kết quả, số test, phần chưa chạy và lý do:
+  - `git status --short --branch`: nhánh `feature/s02-playback-buffer...origin/feature/s02-playback-buffer` (`M docs/reports/ANTIGRAVITY.md`, `M docs/reports/CODEX.md`, `M docs/reports/OPENCODE.md`, `?? ml/environments/playback.py`, `?? tests/test_playback.py`).
+  - Đối chiếu SHA-256 bằng Python `hashlib.sha256` trên `ml/environments/playback.py` (`23559e45…8d3a4bf`) và `tests/test_playback.py` (`fb37a56a…687e657`): khớp 100%.
+  - `python -B scripts/check_s02_scope.py` và `git diff --check`: đạt, không có thay đổi ngoài phạm vi S02 hay lỗi khoảng trắng.
+  - Phần chưa chạy: không cần chạy lại bộ test vì hai SHA-256 trùng khớp nguyên vẹn bản đã chạy 83/83 test và 18/18 fixture ở lượt 1 (và được Codex xác minh lại ở `S02-CX · lượt 1`).
+- Vấn đề, cách tái hiện, rủi ro còn lại:
+  - Không có lỗi chặn nào còn tồn tại trên bản `23559e457c94698ceea06008f7b0e66b1ee4510362700816137a699c38d3a4bf`.
+  - Ghi nhận nhẹ (không chặn, đã đồng thuận với Codex): chưa tối ưu việc kiểm tra lại trace trong các lượt gọi `finish_time_exact_s` ở S02; để dành đánh giá trước khi huấn luyện nhiều episode.
+- Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
+  - Chuyển trạng thái sang `READY_FOR_REVIEW` (`FINAL SIGN-OFF` hoàn tất). Dừng tại S02 để Codex chốt đóng phiên và điều phối bước tích hợp Git / phiên kế tiếp.

@@ -146,3 +146,42 @@ S01-OC đã đạt kiểm tra kỹ thuật trên e212e42. Giữ nguyên code và
 - Chọn phát ngay khi đủ segment đầu, mặc định buffer 30 s, chủ động chờ trước yêu cầu để không làm rơi nội dung. Mạng và phát video cùng tiến lúc chờ. Sau segment cuối, phát nốt buffer độc lập với trace. Dùng Fraction xuyên suốt.
 - Đến 2026-12-20T09:31:39+07:00, `python -B scripts/check_s02.py --fixtures-only` khớp 12/12 timeline, gồm 9 lượt phát hoàn chỉnh và 3 trường hợp hết trace. Tự kiểm tra giao diện checker qua stdin trên 12 mẫu và xác nhận đã loại 6/6 biến thể sai, bao gồm làm tròn mốc CX5 và cộng trùng thời gian chờ. Đây là kiểm chứng bộ nghiệm thu, chưa phải kết quả code sản phẩm.
 - Chạy `python -B scripts/check_s02.py` trả WAITING_IMPL (2) đúng dự kiến. Đang chờ OpenCode viết `ml/environments/playback.py`, Antigravity viết `tests/test_playback.py` và review bản bàn giao. Chưa chấm S02. Khi có hai báo cáo, đối chiếu hash, chạy kiểm tra S01 và S02 cùng tình huống mới.
+
+### S02 · S02-CX · lượt 1 · ACCEPTED về kỹ thuật
+
+- Bắt đầu 2026-12-20T09:51:17+07:00. Kết thúc kiểm chứng 2026-12-20T09:52:47+07:00. Nhánh `feature/s02-playback-buffer`, nền `06e2b3c`. Chỉ nối nhật ký Codex. Chưa commit, push, merge hoặc mở S03.
+- Đã đọc đặc tả, hai báo cáo, [implementation](../../ml/environments/playback.py) và [test](../../tests/test_playback.py). Antigravity ghi WAITING_IMPL lúc 09:38:55 vì báo cáo OpenCode hoàn tất sau đó lúc 09:40:00. Codex đã đối chiếu thành công cả hai hash sau bàn giao. Bản Antigravity đã đọc và chạy chính là bản OpenCode nộp. Không cần sửa code hay test.
+- SHA-256 code `23559e457c94698ceea06008f7b0e66b1ee4510362700816137a699c38d3a4bf`, test `fb37a56ab416e2b40e766a5f7e14b54b8b7515bf9785f22bc15cad9ee687e657`. Hai file còn untracked ở thời điểm review. Khi tích hợp phải đưa cả hai vào commit.
+- Python 3.11.9. Chạy lại `python -B scripts/check_s01.py` đạt 6/6, `python -B scripts/check_s02.py --fixtures-only` xác minh 12 mốc và `python -B scripts/check_s02.py` đạt 12/12. `python -B -m unittest -v tests.test_trace_clock` đạt 61/61, `python -B -m unittest -v tests.test_playback` đạt 22/22, `python -B -m unittest discover -s tests` đạt 83/83. `python -B scripts/check_s02_scope.py` và `git diff --check` đạt. Kiểm tra riêng hai file mới không có khoảng trắng thừa. Code, test S01, hợp đồng, fixture và checker S02 khớp nội dung nền.
+- Kiểm chứng độc lập qua `python -B -` dùng thời điểm phát hết nội dung đã tải, tổng dung lượng mạng tích lũy và tìm kiếm nhị phân, không dùng S01 để tính đáp án. Seed 20261220, 4000 phiên gồm 2549 hoàn thành và 1451 hết trace đúng dự kiến. So chính xác các trường của 9853 bước hoàn thành. Có 954 phiên vừa chờ chủ động vừa đứng hình. Không có sai khác. Bảy ca segment cuối sai đều trả ValueError trước khi mạng cạn.
+- Ca tính tay mới có trace `[2,0,0,4,0,0,0,1]`, bắt đầu 1/4 s, sức chứa 4 s, segment `[(125000,7/2),(375000,3),(n,2)]` với 7/2 là phân số. Tổng chờ 15/4 s, yêu cầu cuối ở 21/4 s. Với n = 31249 hoặc 31250, video kết thúc ở 37/4 s và không đứng hình. Với 31251 byte, đứng hình đúng một lần trong 1/125000 s. Cả ba khớp.
+- Quan sát hiệu năng, không chặn nghiệm thu. Trong `playback.py`, lời gọi `finish_time_exact_s` mỗi bước khiến S01 kiểm tra lại toàn trace. Đo tại máy bằng timeit với 5 lần lặp, mỗi lần 2 phiên, 48 segment (375000 byte, 4 s), 3 Mbps cố định, capacity mặc định. Trung vị 6,15 / 53,87 / 162,09 ms mỗi phiên với trace 320 / 3200 / 10000 mẫu. Cả ba phát xong ở 193 s, không stall. Trước khi train nhiều episode, cân nhắc chuẩn hóa trace bất biến một lần và đối chiếu đầu ra phân số với bản chuẩn. Chưa giao tối ưu trong S02.
+- Kết luận của Codex áp dụng cho đúng hai hash trên. Đề nghị Antigravity đồng bộ trạng thái nhật ký sau bàn giao. Việc tích hợp Git và phân công phiên kế tiếp tách riêng khỏi lượt review này.
+
+#### Prompt sau review S02
+
+**Antigravity**
+
+```text
+S02-AG xác nhận cuối tại D:\Projects\GoStreamRL. Đọc AGENT.md, đặc tả S02 và hai báo cáo S02-OC, S02-CX lượt 1. Đối chiếu SHA-256 code và test với bản đã review. Nếu khớp, nối READY_FOR_REVIEW vào docs/reports/ANTIGRAVITY.md, dẫn lại kết quả đã chạy và ghi rõ giờ đối chiếu. Nếu khác, review phần thay đổi và chạy lại các lệnh nghiệm thu S02 trước khi kết luận. Chỉ ghi nhật ký của mình, không sửa code/test, không commit hoặc push.
+```
+
+**OpenCode**
+
+```text
+S02-OC đã đạt kiểm tra kỹ thuật. Giữ nguyên bản nộp và nhật ký. Chưa tối ưu trace, chưa mở S03, không thao tác Git. Không cần chạy thêm nếu hai hash giữ nguyên.
+```
+
+### S02 · S02-CX · xác nhận cuối · ACCEPTED
+
+- Bắt đầu 2026-12-20T10:07:18+07:00, kết thúc kiểm chứng 2026-12-20T10:07:51+07:00. Đã có FINAL SIGN-OFF của Antigravity. Code và test trùng hai SHA-256 trong cả ba nhật ký lượt 1. Đưa cả `ml/environments/playback.py` và `tests/test_playback.py` vào mốc tích hợp.
+- Đã chạy lại `python -B scripts/check_s01.py`, `python -B scripts/check_s02.py --fixtures-only`, `python -B scripts/check_s02.py`, hai module unittest và discovery. Đạt 18/18 fixture, 61 + 22 = 83/83 test. `python -B scripts/check_s02_scope.py` và `git diff --check` đạt. Kiểm tra lại ba trường hợp 31249/31250/31251 byte của lượt 1, trường hợp cuối đứng hình đúng 1/125000 s.
+- Kết luận S02 đạt. Giữ lưu ý đo lại chi phí kiểm tra trace trước khi train. [PR #3](https://github.com/LixusThinh/GoStreamRL/pull/3) đã đưa mốc giao việc S02 lên main trước lúc chốt. Bản đầy đủ tích hợp qua PR riêng về develop. Không thay đổi main trên GitHub.
+
+### S03 · S03-CX · giao lượt 1 · IN_PROGRESS
+
+- Bắt đầu 2026-12-20T10:09:36+07:00, kết thúc chuẩn bị 2026-12-20T10:14:07+07:00. [PR #4](https://github.com/LixusThinh/GoStreamRL/pull/4) đã tích hợp S02 vào develop tại `0b31fcd`. Nhánh `feature/s03-qoe-reward` tách từ đúng mốc này.
+- Đã cập nhật README, tạo [hợp đồng](../sessions/S03.md), [hai prompt](../sessions/S03_PROMPTS.md), hai tệp khởi tạo package evaluation và training, `tests/fixtures/s03_qoe.json`, `scripts/check_s03.py` và `scripts/check_s03_scope.py`. Giữ nguyên S01 và S02. Giao OpenCode hai module, Antigravity hai tệp unittest. Hai bên bắt đầu song song. Antigravity đối chiếu lại bản cuối theo SHA-256 OpenCode cung cấp.
+- Chốt cách tính theo segment với log tự nhiên, mốc 300 kbps, phạt 2,66 mỗi giây đứng hình sau khi phát. Loại startup khỏi mẫu số tỷ lệ đứng hình. Giữ QoE thô cho báo cáo, chỉ áp dụng clipping khi huấn luyện yêu cầu rõ. Chưa chạy huấn luyện hoặc so sánh policy.
+- Chạy lại hai checker S01, S02 và unittest discovery đạt 18/18 fixture và 83/83 test. `git diff --check` đạt. `python -B scripts/check_s03.py --fixtures-only` xác nhận 14/14 ca bằng timeline S02 và đồng nhất thức log của tích các phân số với Decimal 70 chữ số. Thử checker trong bộ nhớ với 14 báo cáo giả lập đúng và 7 biến thể sai. Bắt đủ lỗi phạt startup, phạt wait, đếm chuyển mức, tổng bị clip, sai tỷ lệ 5/9, bỏ qua clip khi bật và mất phạt 2,66 × 10⁻³⁰.
+- Checker đầy đủ trả mã 2 WAITING_IMPL do chưa có hai module. Chưa nghiệm thu sản phẩm S03. Kiểm tra phạm vi dùng commit thêm S03.md làm mốc sau khi xuất bản. Lượt sau cần chạy đủ lệnh, kiểm tra hash, phạm vi và đối chiếu trường hợp độc lập.
