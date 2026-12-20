@@ -104,6 +104,12 @@ Each run resets playback and policy history. The throughput rule uses 80% of the
 
 Run `python -B scripts/check_s05.py --sweep` from the S05 checkout to verify decisions on synthetic inputs. These defaults have not been tuned or benchmarked.
 
+### Nominal-rate BOLA
+
+Use `run_policy(env, NominalBolaPolicy())` after importing `NominalBolaPolicy` from `ml.agents.bola`. This adaptation of [BOLA, Figs. 1–2](https://arxiv.org/pdf/1601.06748) uses nominal bitrate as a proxy for segment size because the policy cannot observe future bytes. At buffer level B seconds, it maximizes `(V * (ln(R/300) + 5) - B) / R` over rates R in kbps. Here `V = target_s / (ln(4300/300) + 5)`. The default target is 26 seconds, reserving four seconds of a reference 30-second buffer. Set it explicitly for other configurations.
+
+The simulator controls waiting. At or above the target the policy selects the highest rate. Run `python -B scripts/check_s06.py` to check switching thresholds and replay on synthetic inputs.
+
 ## Planned evaluation
 
 | Research question | Planned comparison | Outcomes |
