@@ -1,9 +1,4 @@
-"""Independent unittest suite for ml.evaluation.qoe (S03).
-
-Designed strictly from docs/sessions/S03.md before inspecting any S03
-implementation, fixture, or checker. Expected float values are computed
-independently with 70-digit Decimal arithmetic and exact Fraction ratios.
-"""
+"""QoE tests with 70-digit Decimal references and exact Fraction ratios."""
 
 from __future__ import annotations
 
