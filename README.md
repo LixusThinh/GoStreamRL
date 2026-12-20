@@ -110,6 +110,22 @@ Use `run_policy(env, NominalBolaPolicy())` after importing `NominalBolaPolicy` f
 
 The simulator controls waiting. At or above the target the policy selects the highest rate. Run `python -B scripts/check_s06.py` to check switching thresholds and replay on synthetic inputs.
 
+## Comparing baselines on matched scenarios
+
+Pass a list of named scenarios to the [paired evaluator](ml/evaluation/paired.py).
+
+```python
+from ml.evaluation.paired import Scenario, compare_baselines
+
+video = [([125000] * 6, 4), ([125000, 125000, 250000, 375000, 500000, 750000], 4)]
+report = compare_baselines([Scenario("full", [2, 2], video), Scenario("short", [2], video)])
+print(report.matched_names)
+for row in report.summaries:
+    print(row.policy, row.completed, row.exhausted, row.mean_qoe_per_segment)
+```
+
+Each policy runs from the same starting offset. Inspect `report.rows` for the failed segment index on short traces. The five means give equal weight to each scenario completed by all four policies. They are undefined (`None`) when the intersection is empty. Report completion counts alongside these conditional means because difficult traces can drop out. Run `python -B scripts/check_s07.py` for synthetic checks.
+
 ## Planned evaluation
 
 | Research question | Planned comparison | Outcomes |
