@@ -2,11 +2,11 @@
 
 Đồ án VOD MPEG-DASH nghiên cứu cách giảm đứng hình khi lựa chọn bitrate bằng Double DQN. Go phục vụ video và chạy policy, Python mô phỏng và huấn luyện, TypeScript tích hợp dash.js.
 
-**S01 đã nghiệm thu** trong [PR #1](https://github.com/LixusThinh/GoStreamRL/pull/1). Đồng hồ mạng dùng `finish_time_exact_s` và truyền trực tiếp `Fraction` khi nối các lượt tải. Chỉ dùng `finish_time_s` cho đầu ra dạng float. **S02 đang triển khai** mô phỏng bộ đệm, thời gian khởi động và đứng hình. Chưa huấn luyện mô hình hoặc triển khai player.
+**S01 và S02 đã nghiệm thu** trên `develop`. [PR #1](https://github.com/LixusThinh/GoStreamRL/pull/1) cung cấp đồng hồ mạng. [PR #4](https://github.com/LixusThinh/GoStreamRL/pull/4) bổ sung mô phỏng bộ đệm, khởi động và đứng hình. **S03 đang triển khai** cách tính QoE và reward huấn luyện. Chưa huấn luyện mô hình hoặc triển khai player.
 
 ## Điều phối
 
-Đọc [AGENT.md](AGENT.md) trước khi sửa. Lixus giao [hai prompt S02](docs/sessions/S02_PROMPTS.md) theo [hợp đồng S02](docs/sessions/S02.md) trên nhánh `feature/s02-playback-buffer`. Xem [S01](docs/sessions/S01.md) và [bổ sung về số học chính xác](docs/reports/CODEX.md) khi tích hợp đồng hồ mạng. Không cần Go hoặc Docker cho hai phiên Python này.
+Đọc [AGENT.md](AGENT.md) trước khi sửa. Lixus giao [hai prompt S03](docs/sessions/S03_PROMPTS.md) theo [hợp đồng S03](docs/sessions/S03.md) trên nhánh `feature/s03-qoe-reward`. Khi nối lượt tải [S01](docs/sessions/S01.md) và mô phỏng [S02](docs/sessions/S02.md), truyền `finish_time_exact_s` dưới dạng `Fraction`. Chỉ dùng `finish_time_s` cho đầu ra dạng float.
 
 | Người thực hiện | Nội dung | Nhật ký |
 | --- | --- | --- |
@@ -16,23 +16,26 @@
 
 ## Kiểm tra từ thư mục gốc
 
-Dùng Python 3.11 và Git. Kiểm tra hồi quy S01 và mốc giao S02 trước khi bắt đầu.
+Dùng Python 3.11 và Git. Kiểm tra hồi quy S01, S02 và dữ liệu mẫu S03 trước khi bắt đầu.
 
 ```powershell
 python -B scripts/check_s01.py
-python -B -m unittest -v tests.test_trace_clock
-python -B scripts/check_s02.py --fixtures-only
-python -B scripts/check_s02_scope.py
+python -B scripts/check_s02.py
+python -B -m unittest tests.test_trace_clock tests.test_playback
+python -B scripts/check_s03.py --fixtures-only
+python -B scripts/check_s03_scope.py
 ```
 
 Khi đã có cả implementation và test độc lập, chạy thêm các lệnh sau.
 
 ```powershell
-python -B scripts/check_s02.py
+python -B scripts/check_s03.py
 python -B -m unittest discover -s tests
+python -B scripts/check_s03_scope.py
+git diff --check
 ```
 
-Mốc phạm vi S02 là commit đầu tiên thêm đặc tả S02 trên nhánh này. Công cụ so sánh cả file chưa được theo dõi, loại trừ file bị Git ignore. Codex đối chiếu thêm báo cáo và quyền ghi của từng agent.
+Mốc phạm vi S03 là commit đầu tiên thêm đặc tả S03 trên nhánh này. Công cụ so sánh cả file chưa được theo dõi, loại trừ file bị Git ignore. Codex đối chiếu thêm báo cáo và quyền ghi của từng agent.
 
 ## Khởi động server tối thiểu
 
