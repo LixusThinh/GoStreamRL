@@ -1,0 +1,13 @@
+services:
+  server:
+    image: golang:1.25-bookworm
+    working_dir: /src
+    command: ["go", "run", "./cmd/server"]
+    environment:
+      GOSTREAMRL_ADDR: "0.0.0.0:8080"
+      GOPROXY: "off"
+      GOTOOLCHAIN: "local"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - .:/src:ro

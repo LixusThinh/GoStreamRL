@@ -1,0 +1,86 @@
+[
+  {
+    "case": "fractional_chain",
+    "rates_mbps": [
+      1,
+      2
+    ],
+    "start_s": 0,
+    "sizes_bytes": [
+      31250,
+      125000
+    ],
+    "finishes_s": [
+      0.25,
+      1.125
+    ]
+  },
+  {
+    "case": "zero_rate_and_exact_end",
+    "rates_mbps": [
+      0,
+      1,
+      0,
+      2
+    ],
+    "start_s": 0.75,
+    "sizes_bytes": [
+      125000,
+      250000,
+      0
+    ],
+    "finishes_s": [
+      2,
+      4,
+      4
+    ]
+  },
+  {
+    "case": "one_byte_short",
+    "rates_mbps": [
+      1
+    ],
+    "start_s": 0.5,
+    "sizes_bytes": [
+      62501
+    ],
+    "error": "TraceExhausted"
+  },
+  {
+    "case": "zero_at_end",
+    "rates_mbps": [
+      0
+    ],
+    "start_s": 1,
+    "sizes_bytes": [
+      0
+    ],
+    "finishes_s": [
+      1
+    ]
+  },
+  {
+    "case": "invalid_even_if_empty_download",
+    "rates_mbps": [
+      1,
+      -1
+    ],
+    "start_s": 0,
+    "sizes_bytes": [
+      0
+    ],
+    "error": "ValueError"
+  },
+  {
+    "case": "outage",
+    "rates_mbps": [
+      0,
+      0
+    ],
+    "start_s": 0,
+    "sizes_bytes": [
+      1
+    ],
+    "error": "TraceExhausted"
+  }
+]
