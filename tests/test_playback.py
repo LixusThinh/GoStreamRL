@@ -1,9 +1,4 @@
-"""Independent unittest suite for ml.environments.playback (S02).
-
-Designed strictly from the S02 contract in docs/sessions/S02.md before
-inspecting any product implementation or Codex fixtures. Uses only the
-Python 3.11 standard library and exact Fraction comparisons throughout.
-"""
+"""Playback buffer tests with exact Fraction comparisons."""
 
 from __future__ import annotations
 
