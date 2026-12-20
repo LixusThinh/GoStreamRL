@@ -271,3 +271,92 @@ Ghi nối tiếp theo [AGENT.md](../../AGENT.md). Mỗi lượt ghi giờ bắt 
   - Ghi nhận nhẹ (không chặn, đã đồng thuận với Codex): chưa tối ưu việc kiểm tra lại trace trong các lượt gọi `finish_time_exact_s` ở S02; để dành đánh giá trước khi huấn luyện nhiều episode.
 - Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
   - Chuyển trạng thái sang `READY_FOR_REVIEW` (`FINAL SIGN-OFF` hoàn tất). Dừng tại S02 để Codex chốt đóng phiên và điều phối bước tích hợp Git / phiên kế tiếp.
+
+### S03 · S03-AG · lượt 1 · WAITING_IMPL
+- Giờ bắt đầu / kết thúc: 2026-12-20T10:17:03+07:00 / 2026-12-20T10:20:01+07:00
+- Mục tiêu và phạm vi:
+  - Giai đoạn 1: Thiết kế độc lập `tests/test_qoe.py` và `tests/test_reward.py` hoàn toàn từ đặc tả [S03](../sessions/S03.md) trước khi đọc code triển khai của OpenCode và không đọc fixture/checker; tự tính expected bằng tay, `Decimal` 70 chữ số và `Fraction` chính xác.
+  - Giai đoạn 2: Đối chiếu SHA-256 hai module `ml/evaluation/qoe.py` và `ml/training/reward.py` với báo cáo OpenCode, review logic, chạy toàn bộ bộ lệnh S01 + S02 + S03. Ghi `WAITING_IMPL` nếu OpenCode chưa bàn giao báo cáo và hash cuối.
+  - Phạm vi ghi: chỉ `tests/test_qoe.py`, `tests/test_reward.py` và nối `docs/reports/ANTIGRAVITY.md` trên nhánh `feature/s03-qoe-reward`. Không sửa code sản phẩm, S01/S02, fixture hay thao tác Git.
+- File đã tạo hoặc sửa:
+  - `tests/test_qoe.py` (tạo mới — **14 phương thức** unittest; SHA-256: `bb38acafa1486dee36e27946ae26775848b18bb011602371df2d34e3b88c1631`)
+  - `tests/test_reward.py` (tạo mới — **7 phương thức** unittest; SHA-256: `672f3812524d04a20082a2dd75ec209da77e4d998bb57fb2b329f1f77eade9dd`)
+  - `docs/reports/ANTIGRAVITY.md` (mục này)
+- Đã xong và bằng chứng:
+  - **Bộ kiểm thử độc lập `tests/test_qoe.py` (14 test) và `tests/test_reward.py` (7 test)**:
+    - Schema & cách ly module: `QoEStep`/`QoEResult` `@dataclass(frozen=True)` đúng thứ tự trường, chữ ký keyword-only (`previous_kbps=None`, `clip_abs=None`), kiểm tra AST xác nhận `ml.evaluation.qoe` không import `ml.training`.
+    - Đủ 6 mức bitrate `(300, 750, 1200, 1850, 2850, 4300)`, toàn bộ 36 cặp chuyển mức lên/xuống/giữ nguyên, mốc chuẩn luôn là `300` kể cả khi `300` không xuất hiện, bước đầu không phạt chuyển mức nhưng `score_step` vẫn phạt nếu `stall_s > 0`.
+    - Tách startup và wait khỏi rebuffer; kiểm tra `rebuffer_ratio` dạng `Fraction` chính xác trên ví dụ `5/8` (không phải `5/9`) và trên ca có offset `start_s = Fraction(3, 2)` + chờ chủ động + đứng hình + thời lượng biến đổi (`Fraction(7, 19)`, bắt lỗi quên trừ `steps[0].request_s` hoặc trừ nhầm `wait_s`).
+    - Stall cực nhỏ `Fraction(1, 10**30)` trên cả 6 mức khi `previous_kbps = 300` (triệt tiêu hai log bằng nhau vẫn giữ đúng `-2.66e-30`) và đầu-cuối qua S02 với `rebuffer_ratio = Fraction(1, 3 * 10**30)`; nhân phạt thập phân chính xác (`Fraction(133, 50) * S_exact`).
+    - Tổng `math.fsum` reward thô từng bước từ `score_step` khớp chính xác `evaluate_qoe(...).total_qoe`; clipping hai chiều (`clip_abs = 10`, `2.5`, `1e-30`, `1e300`), mặc định không clip ngầm, và QoE báo cáo hoàn toàn không bị ảnh hưởng hay đột biến bởi clipping.
+    - Bất biến dữ liệu đầu vào (list/tuple), tất định qua 20 lần gọi xen kẽ, validation đầu vào sai và tràn `float` (kể cả `10**400`, `sys.float_info.max`, `math.fsum` tràn ở `evaluate_qoe`, và 16 ca `PlaybackResult` giả mạo/không nhất quán) đều ném `ValueError`.
+    - Lưu ý chỉnh sửa lỗi phía test trong lượt: lần chạy đầu phát hiện 2 lỗi tự tạo trong `tests/test_qoe.py` (đưa `None` vào danh sách `previous_kbps` sai dù `None` hợp lệ, và kích thước segment 1 để segment 2 xong trước mất mạng); đã sửa đúng đặc tả, giữ nguyên tiêu chuẩn kiểm tra, đạt 21/21.
+  - **Review sơ bộ hai module đang có trong working tree** (chưa đối chiếu chéo được hash cuối vì `docs/reports/OPENCODE.md` mới dừng ở S02 lượt 1):
+    - `ml/evaluation/qoe.py` (265 dòng; SHA-256: `1f1545710ce84bd76a171e195b8fcfb194b1930d587ee0ea609b2c9abc45b53b`): đúng công thức, dùng `Fraction(133, 50) * stall_exact`, đánh giá `(quality - switch_penalty) - stall_penalty` giữ phạt stall rất nhỏ, gọi `score_step` từ `evaluate_qoe`, kiểm tra đủ các trường S02 sử dụng và chặn tràn `float`/`math.fsum` thành `ValueError`, không import `ml.training`.
+    - `ml/training/reward.py` (54 dòng; SHA-256: `53aabb419bd138c577f3cb5cd7f5b181ad0ae18b8176e4da6690fe80a41c51d0`): hàm thuần không clip ngầm, kiểm tra hữu hạn/loại `bool`/`str`/`Fraction`/`Decimal`/`10**400`, clip đối xứng `[-c, c]` khi `clip_abs > 0`.
+- Lệnh đã chạy, kết quả, số test, phần chưa chạy và lý do:
+  - `git status --short --branch`: nhánh `feature/s03-qoe-reward...origin/feature/s03-qoe-reward`.
+  - `python -B scripts/check_s01.py`: **`PASS` 6/6** fixture S01.
+  - `python -B scripts/check_s02.py`: **`PASS` 12/12** fixture S02.
+  - `python -B -m unittest tests.test_trace_clock tests.test_playback`: **`Ran 83 tests in 0.106s — OK`**.
+  - `python -B scripts/check_s03.py --fixtures-only`: `Verified 14 S03 references`.
+  - `python -B scripts/check_s03.py`: **`PASS` 14/14** fixture S03.
+  - `python -B -m unittest -v tests.test_qoe tests.test_reward`: **`Ran 21 tests in 0.018s — OK`** (14 `test_qoe` + 7 `test_reward`).
+  - `python -B -m unittest discover -s tests`: **`Ran 104 tests in 0.102s — OK`** (61 S01 + 22 S02 + 21 S03).
+  - `python -B scripts/check_s03_scope.py`: `S03 scope OK` (chỉ có 5 file trong phạm vi S03).
+  - `git diff --check`: thoát 0, không lỗi khoảng trắng.
+  - `Get-FileHash -Algorithm SHA256` (lúc 10:20:01+07:00):
+    - `ml/evaluation/qoe.py`: `1f1545710ce84bd76a171e195b8fcfb194b1930d587ee0ea609b2c9abc45b53b`
+    - `ml/training/reward.py`: `53aabb419bd138c577f3cb5cd7f5b181ad0ae18b8176e4da6690fe80a41c51d0`
+    - `tests/test_qoe.py`: `bb38acafa1486dee36e27946ae26775848b18bb011602371df2d34e3b88c1631`
+    - `tests/test_reward.py`: `672f3812524d04a20082a2dd75ec209da77e4d998bb57fb2b329f1f77eade9dd`
+  - Phần chưa xong và lý do: chưa đối chiếu được SHA-256 hai module sản phẩm với báo cáo bàn giao cuối S03 của OpenCode vì `docs/reports/OPENCODE.md` chưa có mục `S03 · S03-OC · lượt 1` tại thời điểm 10:20:01+07:00.
+- Vấn đề, cách tái hiện, rủi ro còn lại:
+  - Trên hai bản hiện tại (`qoe.py` `1f154571…`, `reward.py` `53aabb41…`): **không phát hiện lỗi logic, sai công thức hay vi phạm hợp đồng S03 nào**.
+  - Rủi ro đồng bộ bàn giao: ghi trạng thái `WAITING_IMPL` do OpenCode chưa ghi mục báo cáo và SHA-256 cuối vào `docs/reports/OPENCODE.md`.
+- Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
+  - Dừng tại S03 với trạng thái `WAITING_IMPL` (đã bàn giao đủ 21 test độc lập S03 và kết quả review sơ bộ trên hai hash hiện tại).
+  - Bước tiếp: sau khi OpenCode hoàn tất mục `S03 · S03-OC · lượt 1` trong `docs/reports/OPENCODE.md`, đối chiếu SHA-256 hai module: nếu khớp `1f154571…` và `53aabb41…` thì xác nhận chuyển `READY_FOR_REVIEW`; nếu hash thay đổi thì review phần sửa và chạy lại toàn bộ lệnh S03 trước khi Codex nghiệm thu.
+
+### S03 · S03-AG · lượt 2 (FINAL SIGN-OFF) · READY_FOR_REVIEW
+- Giờ bắt đầu / kết thúc: 2026-12-20T10:39:32+07:00 / 2026-12-20T10:40:30+07:00
+- Mục tiêu và phạm vi:
+  - Xử lý CX-01, CX-02 và CX-03 từ kết luận `S03 · S03-CX · kết luận lần 1` trong [CODEX.md](CODEX.md).
+  - Review phần thay đổi của OpenCode lượt 2 (`ml/evaluation/qoe.py`), đối chiếu SHA-256 cả 4 file code và test, chạy lại toàn bộ lệnh nghiệm thu S01 + S02 + S03 và chốt `FINAL SIGN-OFF`.
+  - Phạm vi ghi: chỉ `tests/test_qoe.py` và nối `docs/reports/ANTIGRAVITY.md` (giữ nguyên lịch sử lượt 1). Không sửa code sản phẩm, `tests/test_reward.py`, S01/S02, fixture, checker hay Git.
+- File đã tạo hoặc sửa:
+  - `tests/test_qoe.py` (cập nhật — từ 14 lên **15 phương thức** unittest; SHA-256: `19b8de4e254eaf1d1948c48e05ea84de6f44675cbf4dc5b0c2cc7a18d6fc6957`)
+  - `docs/reports/ANTIGRAVITY.md` (mục này)
+- Đã xong và bằng chứng:
+  - **Xử lý CX-01 trong `tests/test_qoe.py`**: bổ sung `test_stall_penalty_underflow_cx01_score_step_and_s02_playback` kiểm tra cả `score_step` và phiên `simulate_playback` S02 thực tế (`[1, 1]`, `[(125_000, 1 - s), (125_000, 1)]`, `[300, 1200]`):
+    - `s = 0` (`0`, `0.0`, `Fraction(0)`): hợp lệ, `stall_penalty == 0.0`, `raw_reward == 0.0`.
+    - `s = Fraction(1, 10**324)`: phạt subnormal `5e-324` khác `0.0`, `raw_reward == -5e-324`, `total_qoe == -5e-324`, `mean_qoe == -5e-324 / 2.0`, `rebuffer_ratio == Fraction(1, 2 * 10**324)`.
+    - `s = Fraction(1, 10**325)`: stall dương bị underflow phạt về `0.0` → ném `ValueError` qua cả `score_step` và `evaluate_qoe`.
+  - **Xử lý CX-02 trong `tests/test_qoe.py`**:
+    - Mở rộng `test_qoe_module_does_not_import_training_module` để kiểm tra cả `alias.name` trong `ast.ImportFrom` (bắt được `from ml import training`, `from .. import training as tr`, `from ..training import reward`, `import ml.training`, ...) và tự kiểm chứng hàm phát hiện trên 6 đoạn nguồn tổng hợp trước khi kiểm tra `ml.evaluation.qoe`.
+    - Bổ sung `stall_s = 0.7` vào `test_decimal_float_stall_uses_exact_fraction_multiplication`, khẳng định `2.66 * 0.7 != float(Fraction(931, 500))` và so khớp đẳng thức chính xác `stall_penalty == float(Fraction(931, 500))` (`1.862`) cùng `raw_reward == -float(Fraction(931, 500))`.
+  - **Xử lý CX-03**:
+    - Sửa chú thích trong `test_stepwise_raw_sum_matches_total_qoe_and_is_unaffected_by_clipping` cho đúng thực tế trace (`2 s startup, 0 s wait, 5 s stall` trên bước chỉ số 2, `raw_reward ~= -15.5513`), giữ nguyên dữ liệu test.
+    - **Đính chính báo cáo lượt 1** (không sửa lịch sử): danh sách `malformed_playbacks` trong `tests/test_qoe.py` gồm **17** phần tử (không phải 16 như đã ghi ở lượt 1).
+  - **Review bản sửa OpenCode S03 lượt 2 (`ml/evaluation/qoe.py`) và đối chiếu SHA-256**:
+    - SHA-256 khớp tuyệt đối giữa đĩa và báo cáo `S03 · S03-OC · lượt 2` (`docs/reports/OPENCODE.md`):
+      - `ml/evaluation/qoe.py`: `f0e1da60b8b7dc4108f924ff1662343f8fd2581aca89b0bddb4480a2d94fa624`
+      - `ml/training/reward.py`: `53aabb419bd138c577f3cb5cd7f5b181ad0ae18b8176e4da6690fe80a41c51d0` (không đổi)
+      - `tests/test_qoe.py`: `19b8de4e254eaf1d1948c48e05ea84de6f44675cbf4dc5b0c2cc7a18d6fc6957`
+      - `tests/test_reward.py`: `672f3812524d04a20082a2dd75ec209da77e4d998bb57fb2b329f1f77eade9dd` (không đổi)
+    - Review thay đổi ở `ml/evaluation/qoe.py` dòng 118–141: thêm kiểm tra `if stall_exact > 0 and stall_penalty == 0.0: raise ValueError(...)` ngay sau chuyển đổi float; không dùng epsilon, không clamp sang `5e-324`, không đổi `mean_qoe`, công thức QoE hay `ml/training/reward.py`.
+- Lệnh đã chạy, kết quả, số test, phần chưa chạy và lý do:
+  - `python -B scripts/check_s01.py`: **`PASS` 6/6** fixture S01.
+  - `python -B scripts/check_s02.py`: **`PASS` 12/12** fixture S02.
+  - `python -B -m unittest tests.test_trace_clock tests.test_playback`: **`Ran 83 tests in 0.084s — OK`**.
+  - `python -B scripts/check_s03.py --fixtures-only`: `Verified 14 S03 references`.
+  - `python -B scripts/check_s03.py`: **`PASS` 14/14** fixture S03.
+  - `python -B -m unittest -v tests.test_qoe tests.test_reward`: **`Ran 22 tests in 0.016s — OK`** (15 `test_qoe` + 7 `test_reward`).
+  - `python -B -m unittest discover -s tests`: **`Ran 105 tests in 0.160s — OK`** (61 S01 + 22 S02 + 22 S03).
+  - `python -B scripts/check_s03_scope.py`: `S03 scope OK` (chỉ có 7 file trong phạm vi S03).
+  - `git diff --check`: thoát 0, sạch.
+  - Phần chưa chạy: không có.
+- Vấn đề, cách tái hiện, rủi ro còn lại:
+  - Không phát hiện lỗi chặn nào còn tồn tại trên bản cuối (`qoe.py` `f0e1da60…`, `reward.py` `53aabb41…`). Toàn bộ CX-01, CX-02 và CX-03 đã được xử lý và kiểm chứng.
+- Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
+  - Chuyển trạng thái sang **`READY_FOR_REVIEW`** và chốt **`FINAL SIGN-OFF`** cho S03. Dừng tại S03 để Codex đối chiếu 4 hash cuối và quyết định nghiệm thu `ACCEPTED`.
