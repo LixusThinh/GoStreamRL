@@ -82,9 +82,29 @@ $$
 
 Intentional waiting overlaps playback and contributes no additional time to the denominator. The evaluation always uses raw scores. The training interface preserves each score by default and supports optional symmetric clipping. In the example, clipping changes the training signal to −10 while the reported QoE remains −13.3.
 
-## Planned evaluation
+## Running an ABR policy
 
-The stepwise environment lets a policy select one representation per segment using only information available at decision time.
+The [S04 environment](ml/environments/abr.py) accepts one representation index per segment. A policy sees the current segment duration, the number of remaining segments, buffer occupancy and measurements from the preceding download. The controller keeps the trace and unobserved segment sizes private.
+
+The following example requires the [S05 policy implementations](ml/agents/baselines.py). Each row lists the six representation sizes in bytes, in ascending order of nominal bitrate, followed by the segment duration in seconds.
+
+```python
+from ml.agents.baselines import FixedPolicy, LinearBufferPolicy, ThroughputPolicy
+from ml.environments.abr import ABREnvironment
+from ml.evaluation.rollout import run_policy
+
+video = [([125000, 125000, 250000, 375000, 500000, 750000], 4)] * 3
+env = ABREnvironment([2, 0, 1, 4], video)
+for policy in (FixedPolicy(), ThroughputPolicy(), LinearBufferPolicy()):
+    episode = run_policy(env, policy)
+    print(type(policy).__name__, episode.bitrates_kbps, episode.qoe.total_qoe)
+```
+
+Each run resets playback and policy history. The throughput rule uses 80% of the harmonic mean of the last five available measurements. The linear buffer rule interpolates a bitrate budget between 5 and 20 seconds of buffered media. Both start at the lowest rate. The fixed policy defaults to that same rate. A trace that runs out raises `TraceExhausted` and yields no episode score.
+
+Run `python -B scripts/check_s05.py --sweep` from the S05 checkout to verify decisions on synthetic inputs. These defaults have not been tuned or benchmarked.
+
+## Planned evaluation
 
 | Research question | Planned comparison | Outcomes |
 | --- | --- | --- |
