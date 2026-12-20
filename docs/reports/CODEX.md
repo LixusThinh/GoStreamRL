@@ -106,3 +106,35 @@ S01-AG lượt 3 tại D:\Projects\GoStreamRL. Đọc AGENT.md, docs/sessions/S0
 - Nhánh `main` giữ nền S00 với 41 file, trước khi có code và kết quả S01. Nhánh tích hợp `develop` bắt đầu tại cùng commit `b921e8cf40122740f6210649e680e7a92dce12a9`. Tách `feature/s01-trace-clock` từ `develop` cho các thay đổi S01 đang được kiểm tra. Cả hai agent tiếp tục làm trong cùng working tree trên nhánh tính năng.
 - Quy ước cho các phiên tiếp theo là tách `feature/<mã-phiên>-<tên-ngắn>` từ `develop`. Sau nghiệm thu, mở PR về `develop`. Khi có bản ổn định, mở PR từ `develop` về `main`. Việc ghi nhận bản đang làm trên nhánh tính năng không đóng phiên kỹ thuật.
 - Tại thời điểm chuẩn bị bản S01, 6 fixture và 61 unittest đạt trên máy. Git CLI chưa phân giải được tên miền GitHub. Dùng kết nối GitHub để tạo commit, kiểm tra cây Git theo nội dung local và đồng bộ các ref. Không merge trong lượt này.
+
+### S01 · S01-CX · lượt 3 · Đạt kỹ thuật, chờ Antigravity xác nhận bàn giao
+
+- Bắt đầu kiểm tra bản nộp 2026-12-20T09:19:55+07:00. Kết thúc kiểm chứng 2026-12-20T09:20:47+07:00. Phiên review chỉ nối nhật ký Codex.
+- Đã đối chiếu ba nhánh trên GitHub với local. `main` và `develop` cùng mốc `b921e8c`. Bản S01 trên `feature/s01-trace-clock` ở `e212e42529fcb283eb9d94db427f8b72de9d840a`. `git fsck --full --no-dangling` và `git diff --check main..HEAD` không báo lỗi.
+- SHA-256 `ml/environments/trace_clock.py` là `b7877ae3f725d3ed52e1c9b28e4c5217b97863fc53b31ee4e21dbe595bc496af`. SHA-256 `tests/test_trace_clock.py` là `aff20d81f04b43d674f9d8aec7ff6706fcaf33c4828334ba31e22f801c7881aa`. Cả hai khớp byte trong commit và hai báo cáo lượt 3.
+- `python -B scripts/check_scope.py` đúng phạm vi. `python -B scripts/check_s01.py` đạt 6/6. `python -B -m unittest -v tests.test_trace_clock` đạt 61/61 gồm 51 cũ và 10 mới. Hai API dùng chung validation và lõi tích phân. Hàm chính xác nhận và trả Fraction, không ép float giữa các lần tải.
+- Kiểm chứng riêng qua `python -B -` bằng tổng dung lượng tích lũy và tìm kiếm nhị phân. Sáu ca CX5 khớp chính xác khi tải gộp, chia và chèn lượt 0 byte. Với seed 20261220, 300 trace × 10 ca khớp cả 3000, gồm 2092 hoàn thành và 908 hết trace. Không có sai khác về phân số hoặc ngoại lệ.
+- Hai ca tính tay mới dùng `[0,7,0,0,0,0.25]`, 750000 byte, chia `13 + 0 + 749986 + 1`. Bắt đầu 8/7 s kết thúc đúng 2 s. Bắt đầu muộn hơn 1/10^26 s thì kết thúc ở 5 + 28/10^26 s. Cả hai khớp khi gộp và chia.
+- **CX5 đã xử lý cho simulator.** Luôn truyền trực tiếp Fraction từ `finish_time_exact_s` sang segment sau. API tương thích `finish_time_s` vẫn mất phần lẻ nếu nối qua float, tái hiện 2 s thay vì 4 s ở ca CX5 đầu. Không cần sửa thêm API cũ. Chưa đo hiệu năng huấn luyện.
+- Antigravity kết thúc lúc 09:17:30, trước khi OpenCode hoàn tất báo cáo lúc 09:18:51. Trạng thái `WAITING_IMPL` xuất phát từ thời điểm bàn giao. Codex đã khớp hash và không phát hiện lỗi chặn kỹ thuật. Theo mục Điều kiện bàn giao của S01, giao lượt xác nhận dưới đây trước khi đóng phiên. Không yêu cầu sửa sản phẩm, chưa merge, chưa mở S02.
+
+#### Hai prompt xác nhận bàn giao S01
+
+**Antigravity · cần thực hiện**
+
+```text
+S01-AG xác nhận bàn giao tại D:\Projects\GoStreamRL. Đọc AGENT.md, docs/sessions/S01.md và báo cáo S01 lượt 3 của Codex, OpenCode và Antigravity. Đối chiếu SHA-256 code và test hiện tại với cả hai báo cáo agent. Nếu khớp bản đã review, xác nhận 61 test, 6 fixture và check_scope trên bản cuối, nối mục READY_FOR_REVIEW vào docs/reports/ANTIGRAVITY.md. Nếu khác, review phần thay đổi trước khi kết luận. Chỉ ghi nhật ký của mình. Không sửa code hoặc test, không commit, không push.
+```
+
+**OpenCode · giữ nguyên bản nộp, không cần mở lượt mới**
+
+```text
+S01-OC đã đạt kiểm tra kỹ thuật trên e212e42. Giữ nguyên code và báo cáo lượt 3, không sửa file, không commit hoặc push, chờ Codex giao phiên tiếp theo.
+```
+
+### S01 · S01-CX · xác nhận cuối · ACCEPTED
+
+- Bắt đầu 2026-12-20T09:27:17+07:00. Đã nhận xác nhận cuối của Antigravity lúc 09:26:01 và bản OpenCode lượt 3. Hai hash code và test khớp bản đã review ở trên và commit `e212e42`. Chỉ nhật ký Antigravity và Codex thay đổi từ mốc đó.
+- Trên nhánh `feature/s01-trace-clock`, chạy lại `python -B scripts/check_scope.py`, `python -B scripts/check_s01.py`, `python -B -m unittest -v tests.test_trace_clock` và `git diff --check develop`. Đúng phạm vi, 6/6 fixture, 61/61 test, không lỗi khoảng trắng.
+- Chạy lại kiểm tra độc lập với seed 20261220. Sáu ca CX5, hai ca tính tay và 3000 ca phân số khớp, gồm 2092 hoàn thành và 908 hết trace. Đóng CX1–CX5 theo phạm vi simulator. Khi nối segment bắt buộc giữ Fraction qua `finish_time_exact_s`. API float chỉ phục vụ đầu ra tương thích.
+- Kết thúc xác minh S01 lúc 2026-12-20T09:27:29+07:00. Chốt để tích hợp vào `develop`. S02 tiếp tục với bộ đệm phát video, chưa train và chưa đưa vào `main`.

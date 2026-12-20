@@ -173,3 +173,25 @@ Ghi nối tiếp theo [AGENT.md](../../AGENT.md). Mỗi lượt ghi giờ bắt 
   - Bước tiếp: sau khi OpenCode ghi xong mục `S01 · S01-OC · lượt 3` vào `docs/reports/OPENCODE.md`:
     - Nếu SHA-256 OpenCode báo cáo là `b7877ae3f725d3ed52e1c9b28e4c5217b97863fc53b31ee4e21dbe595bc496af`, Codex có thể đối chiếu trực tiếp với kết quả review 61/61 test ở trên (hoặc yêu cầu Antigravity chốt xác nhận hash).
     - Nếu OpenCode tiếp tục sửa sang hash khác, chạy lại `python -B -m unittest -v tests.test_trace_clock`, `python -B scripts/check_s01.py`, `python -B scripts/check_scope.py` và đối chiếu lại code trước khi đóng S01.
+
+### S01 · S01-AG · lượt 4 (FINAL SIGN-OFF) · READY_FOR_REVIEW
+- Giờ bắt đầu / kết thúc: 2026-12-20T09:25:52+07:00 / 2026-12-20T09:26:01+07:00
+- Mục tiêu và phạm vi: Xác nhận bàn giao cuối (`FINAL SIGN-OFF`) cho S01 sau khi OpenCode hoàn tất báo cáo lượt 3 và Codex hoàn tất kiểm tra kỹ thuật lượt 3. Đối chiếu SHA-256 code và test hiện tại với báo cáo OpenCode lượt 3, Codex lượt 3 và Antigravity lượt 3; chạy lại `check_s01.py`, `unittest`, `check_scope.py`. Chỉ sửa `docs/reports/ANTIGRAVITY.md`; không sửa code, không sửa test, không commit/push, không mở S02.
+- File đã tạo hoặc sửa:
+  - `docs/reports/ANTIGRAVITY.md` (nối mục xác nhận này)
+- Đã xong và bằng chứng:
+  - **Đối chiếu SHA-256 khớp tuyệt đối** giữa cây làm việc hiện tại (`feature/s01-trace-clock`), báo cáo OpenCode lượt 3 (`S01 · S01-OC · lượt 3`), báo cáo Codex lượt 3 (`S01 · S01-CX · lượt 3`) và bản đã được Antigravity review ở lượt 3:
+    - `ml/environments/trace_clock.py`: `b7877ae3f725d3ed52e1c9b28e4c5217b97863fc53b31ee4e21dbe595bc496af`
+    - `tests/test_trace_clock.py`: `aff20d81f04b43d674f9d8aec7ff6706fcaf33c4828334ba31e22f801c7881aa`
+  - Vì SHA-256 không thay đổi so với phiên bản đã đọc và review toàn bộ 195 dòng ở lượt 3 (hai API dùng chung lõi `_validate_inputs` và `_compute_finish_time`, không ép `float` trung gian, toàn bộ CX1–CX5 đã xử lý), xác nhận kết quả review hợp lệ trên bản nộp cuối.
+- Lệnh đã chạy, kết quả, số test, phần chưa chạy và lý do:
+  - `git status --short --branch`: nhánh `feature/s01-trace-clock...origin/feature/s01-trace-clock`, trước khi ghi file chỉ có `M docs/reports/CODEX.md`; không có thay đổi ngoài phạm vi.
+  - `python -B scripts/check_s01.py`: `Fixture arithmetic verified: 6 cases`, **`PASS` 6/6** (`fractional_chain`, `zero_rate_and_exact_end`, `one_byte_short`, `zero_at_end`, `invalid_even_if_empty_download`, `outage`).
+  - `python -B -m unittest -v tests.test_trace_clock`: **`Ran 61 tests in 0.064s — OK`** (51/51 test `TestTraceClockContract` + 10/10 test `TestTraceClockExactContract`).
+  - `python -B scripts/check_scope.py`: chỉ báo `IN SCOPE` cho 5 file S01; `No changes outside S01 scope among compared files.`
+  - Phần chưa chạy: không có.
+- Vấn đề, cách tái hiện, rủi ro còn lại:
+  - Không có lỗi chặn nào còn tồn tại trên bản `b7877ae3f725d3ed52e1c9b28e4c5217b97863fc53b31ee4e21dbe595bc496af`.
+  - Lưu ý sử dụng cho các phiên sau (đã chốt trong Codex lượt 3): simulator nối chuỗi segment phải dùng `finish_time_exact_s` và truyền trực tiếp `Fraction`; `finish_time_s` chỉ dành cho đầu ra tương thích dạng `float`.
+- Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
+  - Chuyển trạng thái sang `READY_FOR_REVIEW` (`FINAL SIGN-OFF` hoàn tất). Dừng tại S01 và bàn giao để Codex nghiệm thu `ACCEPTED` và đóng S01.
