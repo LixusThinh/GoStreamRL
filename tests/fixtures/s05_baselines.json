@@ -1,0 +1,46 @@
+[
+  {
+    "name": "constant_link",
+    "rates": [2, 2, 2, 2], "sizes": [250000, 250000, 250000, 250000],
+    "durations": [4, 4, 4, 4],
+    "buffer_before": [0, 4, 7, 10], "measured": [2, 2, 2, 2],
+    "throughput": [0, 2, 2, 2], "linear": [0, 0, 1, 2]
+  },
+  {
+    "name": "empty_transfer_and_eviction",
+    "rates": [1, 4, 4, 4, 4, 4, 4],
+    "sizes": [125000, 500000, 0, 500000, 500000, 500000, 500000, 500000],
+    "durations": [2, 2, 2, 2, 2, 2, 2, 2],
+    "buffer_before": [0, 2, 3, 5, 6, 7, 8, 9], "measured": [1, 4, null, 4, 4, 4, 4, 4],
+    "throughput": [0, 1, 2, 2, 2, 2, 3, 4], "linear": [0, 0, 0, 0, 0, 1, 1, 2]
+  },
+  {
+    "name": "wait_and_stall",
+    "rates": [1, 0, 0, 0, 1, 1], "capacity": 3,
+    "sizes": [125000, 125000, 125000], "durations": [3, 2, 1],
+    "buffer_before": [0, 3, 2], "measured": [1, "1/2", 1],
+    "throughput": [0, 1, 0], "linear": [0, 0, 0]
+  },
+  {
+    "name": "saturation",
+    "rates": [6, 6, 6, 6, 6, 6],
+    "sizes": [750000, 750000, 750000, 750000, 750000, 750000],
+    "durations": [6, 5, 5, 5, 5, 5],
+    "buffer_before": [0, 6, 10, 14, 18, 22], "measured": [6, 6, 6, 6, 6, 6],
+    "throughput": [0, 5, 5, 5, 5, 5], "linear": [0, 0, 2, 3, 4, 5]
+  },
+  {
+    "name": "fractional_offset",
+    "rates": [1, 0, 2, 1], "start": "1/4",
+    "sizes": [31250, 125000, 187500], "durations": ["1/2", "3/4", 2],
+    "buffer_before": [0, "1/2", "3/4"], "measured": [1, "4/7", 2],
+    "throughput": [0, 1, 0], "linear": [0, 0, 0]
+  },
+  {
+    "name": "cold_start_exact_threshold",
+    "rates": [0.9375, 1], "sizes": [0, 0, 117187, 1],
+    "durations": [4, 4, 4, 4],
+    "buffer_before": [0, 4, 8, "2578126/234375"], "measured": [null, null, "15/16", "30/31"],
+    "throughput": [0, 0, 0, 1], "linear": [0, 0, 1, 3]
+  }
+]
