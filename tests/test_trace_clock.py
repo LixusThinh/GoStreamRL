@@ -1,9 +1,4 @@
-"""Independent unittest suite for ml.environments.trace_clock (S01).
-
-Designed solely from the S01 contract in docs/sessions/S01.md before
-inspecting any product implementation. Uses only the Python 3.11 standard
-library and absolute time tolerance 1e-9 s.
-"""
+"""Network clock tests with an exact decimal oracle and 1e-9 s absolute tolerance."""
 
 from __future__ import annotations
 
@@ -23,7 +18,7 @@ ABS_TOL_S = 1e-9
 
 
 def _to_exact_fraction(value: int | float) -> Fraction:
-    """Convert int/float to exact Fraction using Codex S01 decimal convention.
+    """Convert int/float to exact Fraction using the decimal input convention.
 
     Ints are kept exact (never via float or str); floats use decimal str(x).
     """
@@ -37,7 +32,7 @@ def _exact_finish_time_s(
     start_s: int | float,
     size_bytes: int,
 ) -> float:
-    """Exact decimal-rational reference oracle aligned with Codex S01 decision."""
+    """Exact decimal-rational reference oracle for trace capacity."""
     if size_bytes == 0:
         return float(start_s)
 
@@ -595,7 +590,7 @@ class TestTraceClockContract(unittest.TestCase):
         self.assertTimeEqual(t_actual, expected_single)
 
     # ------------------------------------------------------------------
-    # 16. Counterexample regression tests & Codex S01 decimal benchmarks
+    # 16. Counterexample regression tests & decimal benchmarks
     # ------------------------------------------------------------------
 
     def test_int_and_float_start_s_produce_consistent_results(self) -> None:
@@ -633,7 +628,7 @@ class TestTraceClockContract(unittest.TestCase):
                     finish_time_s([0.3, 0.3], start_s, 37_501)
 
     def test_split_download_equivalence_decimal_rate_before_outage(self) -> None:
-        # Under Codex decimal convention, 0.3 Mbps = exactly 37_500 B/s.
+        # Under the decimal convention, 0.3 Mbps = exactly 37_500 B/s.
         # Both single and split downloads must hit the absolute timestamp 1.0 s.
         outage_rates = [0.3, 0.0, 1.0]
         t_single = finish_time_s(outage_rates, 0.0, 37_500)
@@ -674,8 +669,8 @@ class TestTraceClockContract(unittest.TestCase):
                 with self.assertRaises(TraceExhausted):
                     finish_time_s([1.0], 0.0, huge_size)
 
-    def test_codex_50_decimal_boundary_cases(self) -> None:
-        # Codex S01-CX turn 1 sweep: k = 1..50, rate = k/10 Mbps, size = 12_500*k B.
+    def test_50_decimal_boundary_cases(self) -> None:
+        # Decimal sweep: k = 1..50, rate = k/10 Mbps, size = 12_500*k B.
         # Checks absolute expected times (single, split, -1 B, +1 B, and exact trace end).
         for k in range(1, 51):
             rate = k / 10.0
@@ -715,7 +710,7 @@ class TestTraceClockContract(unittest.TestCase):
                     finish_time_s(rates_end, 0.0, exact_bytes + 1)
 
     def test_decimal_1_2_mbps_before_three_second_outage(self) -> None:
-        # Codex CX1 explicit case: [1.2, 0, 0, 0, 4], 150_000 B must finish at 1.0 s.
+        # Outage boundary: [1.2, 0, 0, 0, 4], 150_000 B must finish at 1.0 s.
         rates = [1.2, 0, 0, 0, 4]
         self.assertTimeEqual(finish_time_s(rates, 0, 150_000), 1.0)
         self.assertTimeEqual(finish_time_s(rates, 0.0, 150_000), 1.0)
@@ -739,7 +734,7 @@ class TestTraceClockContract(unittest.TestCase):
             finish_time_s([1.2], 0.0, 150_001)
 
     def test_decimal_0_3_mbps_split_1_plus_37499_before_outage(self) -> None:
-        # Codex rounding-convention trap: for 1 B at 0.3 Mbps, float(1/37500) = 2.6666666666666667e-05
+        # Rounding trap: for 1 B at 0.3 Mbps, float(1/37500) = 2.6666666666666667e-05
         # is < 1/37500 in binary Fraction but > 1/37500 in decimal Fraction(str(x)).
         # Checking rounding direction with binary Fraction instead of decimal causes split
         # 1 + 37_499 to spill across the outage [1, 2) and return 2.0 s instead of 1.0 s.
@@ -763,7 +758,7 @@ class TestTraceClockContract(unittest.TestCase):
             finish_time_s([0.3], t_end_1, 37_500)
 
     def test_decimal_start_0_1_on_1_0_0_3_trace(self) -> None:
-        # Codex explicit case: [1, 0, 0, 3], start_s=0.1, 112_500 B.
+        # Fractional start: [1, 0, 0, 3], start_s=0.1, 112_500 B.
         # In decimal, remaining time in [0.1, 1.0) is exactly 0.9 s -> 112_500 B -> 1.0 s.
         # In binary float, 0.1 > 1/10 so capacity < 112_500 B and spills to 3.0 s.
         rates = [1, 0, 0, 3]
@@ -821,7 +816,7 @@ class TestTraceClockContract(unittest.TestCase):
         self.assertTimeEqual(t_plus, 3.0 + 1.0 / 250_000.0)
 
     def test_exact_large_int_rates_do_not_lose_precision_via_float_or_str(self) -> None:
-        # Codex decision #1: ints must stay exact, never converted through float or str.
+        # Integers must stay exact, never converted through float or str.
         # Case A: int > 2**53 loses 1 Mbps (125_000 B) if cast to float, spilling across
         # the [1, 2) outage and finishing at 3.0 s instead of 1.0 s (off by 2.0 s).
         big_int_rate = (1 << 54) + 1
@@ -900,10 +895,10 @@ class TestTraceClockExactContract(unittest.TestCase):
         self.assertEqual(actual, expected, msg=msg)
 
     # ------------------------------------------------------------------
-    # 1. Six mandatory CX5 cases from CODEX.md (exact Fraction equality)
+    # 1. Six exact clock regression cases (exact Fraction equality)
     # ------------------------------------------------------------------
 
-    def test_codex_cx5_case1_0_1_plus_0_7_before_outage(self) -> None:
+    def test_cx5_case1_0_1_plus_0_7_before_outage(self) -> None:
         rates = [0.1 + 0.7, 4, 0, 0, 4]
         expected_mid = Fraction(1) + Fraction(1, 40_000_000_000_000_000)
         expected_end = Fraction(4) + Fraction(1, 40_000_000_000_000_000)
@@ -918,7 +913,7 @@ class TestTraceClockExactContract(unittest.TestCase):
         self.assertExactFraction(t_single, expected_end)
         self.assertExactFraction(t_split, expected_end)
 
-    def test_codex_cx5_case2_0_1_plus_0_7_exact_exhaustion(self) -> None:
+    def test_cx5_case2_0_1_plus_0_7_exact_exhaustion(self) -> None:
         rates = [0.1 + 0.7, 4]
         expected_mid = Fraction(1) + Fraction(1, 40_000_000_000_000_000)
 
@@ -930,7 +925,7 @@ class TestTraceClockExactContract(unittest.TestCase):
         with self.assertRaises(TraceExhausted):
             finish_time_exact_s(rates, t_mid, 500_000)
 
-    def test_codex_cx5_case3_0_1_plus_0_2_start_before_outage(self) -> None:
+    def test_cx5_case3_0_1_plus_0_2_start_before_outage(self) -> None:
         rates = [1, 0, 0, 3]
         start_s = 0.1 + 0.2
         expected_mid = Fraction(7, 10) + Fraction(4, 10**17)
@@ -944,7 +939,7 @@ class TestTraceClockExactContract(unittest.TestCase):
         self.assertExactFraction(t_single, expected_end)
         self.assertExactFraction(t_split, expected_end)
 
-    def test_codex_cx5_case4_0_1_plus_0_2_start_exact_exhaustion(self) -> None:
+    def test_cx5_case4_0_1_plus_0_2_start_exact_exhaustion(self) -> None:
         rates = [1]
         start_s = 0.1 + 0.2
         expected_mid = Fraction(7, 10) + Fraction(4, 10**17)
@@ -957,7 +952,7 @@ class TestTraceClockExactContract(unittest.TestCase):
         with self.assertRaises(TraceExhausted):
             finish_time_exact_s(rates, t_mid, 37_500)
 
-    def test_codex_cx5_case5_thirds_rates_before_outage(self) -> None:
+    def test_cx5_case5_thirds_rates_before_outage(self) -> None:
         rates = [1 / 3, 2, 2 / 3, 0, 0, 4]
         expected_mid = Fraction(1) + Fraction(4666666666666667, 20_000_000_000_000_000)
         expected_end = Fraction(5) + Fraction(1, 40_000_000_000_000_000)
@@ -970,7 +965,7 @@ class TestTraceClockExactContract(unittest.TestCase):
         self.assertExactFraction(t_single, expected_end)
         self.assertExactFraction(t_split, expected_end)
 
-    def test_codex_cx5_case6_exact_0_8_contrasts_with_0_1_plus_0_7(self) -> None:
+    def test_cx5_case6_exact_0_8_contrasts_with_0_1_plus_0_7(self) -> None:
         exact_rates = [0.8, 4, 0, 0, 4]
         summed_rates = [0.1 + 0.7, 4, 0, 0, 4]
 
