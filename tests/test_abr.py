@@ -1,10 +1,4 @@
-"""Independent unittest suite for ml.environments.abr (S04).
-
-Designed strictly from docs/sessions/S04.md before inspecting any S04
-implementation, Codex/OpenCode S04 report, fixture, or checker. Uses only
-the Python 3.11 standard library with hand-derived exact Fraction timelines
-and 70-digit Decimal QoE references.
-"""
+"""ABR environment tests with exact timelines and 70-digit Decimal QoE references."""
 
 from __future__ import annotations
 

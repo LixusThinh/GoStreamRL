@@ -38,3 +38,19 @@ Thumbs.db
 *.npy
 *.pem
 *.key
+
+# Local development instructions, handoffs and scope checks
+AGENT.md
+AGENTS.md
+GEMINI.md
+CLAUDE.md
+/.agents/
+/.codex/
+/.claude/
+/.opencode/
+/.gemini/
+/.antigravity/
+/docs/reports/
+/docs/sessions/
+/scripts/check_scope.py
+/scripts/check_s[0-9]*_scope.py
