@@ -6,7 +6,7 @@
 
 GoStreamRL is a research prototype for studying how a video player should select the bitrate of its next segment under variable network throughput. The central question is whether a risk-aware Double DQN policy can reduce playback stalls on unseen network traces, and how much video quality it would sacrifice to do so.
 
-The [verified simulator snapshot](https://github.com/LixusThinh/GoStreamRL/tree/c4eb8a649b8422c7ef037a8be36b22ca39ca691e) supports deterministic replay of a prescribed sequence of segment downloads. It records startup delay, buffer occupancy, intentional waiting and rebuffering, then computes a quality-of-experience (QoE) score. This snapshot establishes the measurement procedure. Policy training, comparative experiments and browser validation remain open.
+The [verified simulator snapshot](https://github.com/LixusThinh/GoStreamRL/tree/086439c1bd2e5b9ef33479ea410d8da7fd65fb56) supports deterministic replay of a prescribed sequence of segment downloads. It records startup delay, buffer occupancy, intentional waiting and rebuffering, then computes a quality-of-experience (QoE) score. This snapshot establishes the measurement procedure. Policy training, comparative experiments and browser validation remain open.
 
 ## Reproducing the simulator checks
 
@@ -15,7 +15,7 @@ Use Git and Python 3.11. The Python simulator and its tests use only the standar
 ```bash
 git clone https://github.com/LixusThinh/GoStreamRL.git
 cd GoStreamRL
-git switch --detach c4eb8a649b8422c7ef037a8be36b22ca39ca691e
+git switch --detach 086439c1bd2e5b9ef33479ea410d8da7fd65fb56
 python -B scripts/check_s01.py
 python -B scripts/check_s02.py
 python -B scripts/check_s03.py
@@ -26,9 +26,9 @@ The reference run used Python 3.11.9. All 105 unit tests and 32 fixture cases pa
 
 | Component | Verified behavior | Fixtures |
 | --- | --- | ---: |
-| [Network clock](https://github.com/LixusThinh/GoStreamRL/blob/c4eb8a649b8422c7ef037a8be36b22ca39ca691e/ml/environments/trace_clock.py) | Partial intervals, outages and trace exhaustion | 6 |
-| [Playback simulator](https://github.com/LixusThinh/GoStreamRL/blob/c4eb8a649b8422c7ef037a8be36b22ca39ca691e/ml/environments/playback.py) | Buffer capacity, startup, waiting, stalls and final playback | 12 |
-| [QoE evaluation](https://github.com/LixusThinh/GoStreamRL/blob/c4eb8a649b8422c7ef037a8be36b22ca39ca691e/ml/evaluation/qoe.py) and [training reward](https://github.com/LixusThinh/GoStreamRL/blob/c4eb8a649b8422c7ef037a8be36b22ca39ca691e/ml/training/reward.py) | Segment scores, session aggregation and optional clipping | 14 |
+| [Network clock](https://github.com/LixusThinh/GoStreamRL/blob/086439c1bd2e5b9ef33479ea410d8da7fd65fb56/ml/environments/trace_clock.py) | Partial intervals, outages and trace exhaustion | 6 |
+| [Playback simulator](https://github.com/LixusThinh/GoStreamRL/blob/086439c1bd2e5b9ef33479ea410d8da7fd65fb56/ml/environments/playback.py) | Buffer capacity, startup, waiting, stalls and final playback | 12 |
+| [QoE evaluation](https://github.com/LixusThinh/GoStreamRL/blob/086439c1bd2e5b9ef33479ea410d8da7fd65fb56/ml/evaluation/qoe.py) and [training reward](https://github.com/LixusThinh/GoStreamRL/blob/086439c1bd2e5b9ef33479ea410d8da7fd65fb56/ml/training/reward.py) | Segment scores, session aggregation and optional clipping | 14 |
 
 ## Worked example
 
@@ -97,7 +97,7 @@ Split traces by source before training. Evaluate each policy on the same video, 
 
 Python implements the simulator and scoring functions. The [Go server](cmd/server/main.go) currently exposes a health check. With Go 1.22 or later, run `go test ./...` and `go run ./cmd/server`, then request [GET /healthz](http://127.0.0.1:8080/healthz). Go policy inference, MPEG-DASH delivery and the TypeScript player are planned components.
 
-For development, use [develop](https://github.com/LixusThinh/GoStreamRL/tree/develop) as the integration branch. The [session specifications](docs/sessions/), [review records](https://github.com/LixusThinh/GoStreamRL/blob/c4eb8a649b8422c7ef037a8be36b22ca39ca691e/docs/reports/CODEX.md) and [contribution rules](AGENT.md) are maintained in Vietnamese.
+For development, use [develop](https://github.com/LixusThinh/GoStreamRL/tree/develop) as the integration branch.
 
 ## References
 
