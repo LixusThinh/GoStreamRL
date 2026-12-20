@@ -82,9 +82,51 @@ $$
 
 Intentional waiting overlaps playback and contributes no additional time to the denominator. The evaluation always uses raw scores. The training interface preserves each score by default and supports optional symmetric clipping. In the example, clipping changes the training signal to −10 while the reported QoE remains −13.3.
 
-## Planned evaluation
+## Running an ABR policy
 
-The stepwise environment lets a policy select one representation per segment using only information available at decision time.
+The [S04 environment](ml/environments/abr.py) accepts one representation index per segment. A policy sees the current segment duration, the number of remaining segments, buffer occupancy and measurements from the preceding download. The controller keeps the trace and unobserved segment sizes private.
+
+The following example requires the [S05 policy implementations](ml/agents/baselines.py). Each row lists the six representation sizes in bytes, in ascending order of nominal bitrate, followed by the segment duration in seconds.
+
+```python
+from ml.agents.baselines import FixedPolicy, LinearBufferPolicy, ThroughputPolicy
+from ml.environments.abr import ABREnvironment
+from ml.evaluation.rollout import run_policy
+
+video = [([125000, 125000, 250000, 375000, 500000, 750000], 4)] * 3
+env = ABREnvironment([2, 0, 1, 4], video)
+for policy in (FixedPolicy(), ThroughputPolicy(), LinearBufferPolicy()):
+    episode = run_policy(env, policy)
+    print(type(policy).__name__, episode.bitrates_kbps, episode.qoe.total_qoe)
+```
+
+Each run resets playback and policy history. The throughput rule uses 80% of the harmonic mean of the last five available measurements. The linear buffer rule interpolates a bitrate budget between 5 and 20 seconds of buffered media. Both start at the lowest rate. The fixed policy defaults to that same rate. A trace that runs out raises `TraceExhausted` and yields no episode score.
+
+Run `python -B scripts/check_s05.py --sweep` from the S05 checkout to verify decisions on synthetic inputs. These defaults have not been tuned or benchmarked.
+
+### Nominal-rate BOLA
+
+Use `run_policy(env, NominalBolaPolicy())` after importing `NominalBolaPolicy` from `ml.agents.bola`. This adaptation of [BOLA, Figs. 1–2](https://arxiv.org/pdf/1601.06748) uses nominal bitrate as a proxy for segment size because the policy cannot observe future bytes. At buffer level B seconds, it maximizes `(V * (ln(R/300) + 5) - B) / R` over rates R in kbps. Here `V = target_s / (ln(4300/300) + 5)`. The default target is 26 seconds, reserving four seconds of a reference 30-second buffer. Set it explicitly for other configurations.
+
+The simulator controls waiting. At or above the target the policy selects the highest rate. Run `python -B scripts/check_s06.py` to check switching thresholds and replay on synthetic inputs.
+
+## Comparing baselines on matched scenarios
+
+Pass a list of named scenarios to the [paired evaluator](ml/evaluation/paired.py).
+
+```python
+from ml.evaluation.paired import Scenario, compare_baselines
+
+video = [([125000] * 6, 4), ([125000, 125000, 250000, 375000, 500000, 750000], 4)]
+report = compare_baselines([Scenario("full", [2, 2], video), Scenario("short", [2], video)])
+print(report.matched_names)
+for row in report.summaries:
+    print(row.policy, row.completed, row.exhausted, row.mean_qoe_per_segment)
+```
+
+Each policy runs from the same starting offset. Inspect `report.rows` for the failed segment index on short traces. The five means give equal weight to each scenario completed by all four policies. They are undefined (`None`) when the intersection is empty. Report completion counts alongside these conditional means because difficult traces can drop out. Run `python -B scripts/check_s07.py` for synthetic checks.
+
+## Planned evaluation
 
 | Research question | Planned comparison | Outcomes |
 | --- | --- | --- |
