@@ -64,3 +64,21 @@ Lệnh `fetch` tải các tệp còn thiếu, giữ nguyên hai ZIP và kiểm t
 | [Ireland LTE](https://cs1dev.ucc.ie/misl/4G_Dataset/LTE_Dataset.zip) | 1 ZIP chứa 135 CSV | DL_bitrate theo kbit/s |
 
 Mỗi tệp trong `raw/` có bản ghi `.json` đi kèm chứa URL, thời điểm tải UTC, số byte và SHA-256. Nếu thiếu một phần của cặp hoặc checksum sai, kiểm tra và lưu riêng cả cặp trước khi tải lại. Công cụ không tự ghi đè. Quyền phân phối lại ba nguồn chưa được xác nhận. Giữ dữ liệu và bản ghi tải trên máy. Chưa chuyển đổi hay chia tập ở bước này.
+
+## Chuẩn hóa Norway và Ghent
+
+Sau khi xác minh dữ liệu gốc, chạy một lần từ thư mục gốc. Công cụ từ chối ghi đè thư mục kết quả đã tồn tại.
+
+```sh
+python -B scripts/preprocess_traces.py
+python -B scripts/check_s10.py --snapshot
+```
+
+Lệnh thứ hai đọc lại dữ liệu gốc và tính độc lập phần giao của từng khoảng đo với từng giây. Bỏ `--snapshot` để chỉ kiểm tra ví dụ tự tạo.
+
+Phiên bản `datasets/processed/network-v1/` gồm CSV theo đoạn liên tục và `index.json`. Dùng trường `source` để truy ngược log gốc và nhóm các đoạn trước khi chia tập. Không coi từng CSV là một phiên đo độc lập. Kiểm tra các mục `quarantined` trước khi dùng dữ liệu. Ireland được xử lý riêng ở bước sau.
+
+- Cột 2 là mốc cuối tính bằng ms. Cột 5 và 6 là số byte và thời lượng đo tính bằng ms. Bắt đầu tại mốc cuối đầu tiên trừ thời lượng đầu tiên. Bỏ qua tọa độ.
+- Đảo thứ tự log giảm nghiêm ngặt. Cách ly log có mốc trùng, thứ tự lẫn lộn, khoảng đo chồng lấn hoặc dòng sai định dạng.
+- Với khoảng trống dương tối đa 20 ms, dùng hiệu hai mốc cuối làm thời lượng và ghi tổng điều chỉnh trong `adjusted_ms`. Đây là giả định xử lý sai lệch đồng hồ của phiên bản đầu. Khoảng trống lớn hơn tách thành đoạn mới, ghi `gap_before_ms`. Không điền số 0 vào phần thiếu.
+- Giả định tốc độ đều trong từng khoảng đo. Làm tròn số byte tích lũy ở biên giây tới số nguyên gần nhất, chọn số chẵn khi hòa. Lấy hiệu hai biên rồi chia cho 125000 để ra Mbps. Tổng byte trong các giây đầy đủ cộng `tail_bytes` bằng `input_bytes` của đoạn. Phần đuôi dưới một giây chỉ ghi trong manifest. Đoạn không đủ một giây không tạo CSV.
