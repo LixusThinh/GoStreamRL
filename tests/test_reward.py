@@ -1,9 +1,4 @@
-"""Independent unittest suite for ml.training.reward (S03).
-
-Designed strictly from docs/sessions/S03.md before inspecting any S03
-implementation, fixture, or checker. Uses only the Python 3.11 standard
-library.
-"""
+"""Training reward tests for raw values and symmetric clipping."""
 
 from __future__ import annotations
 
