@@ -44,3 +44,23 @@ print(report.matched_names)  # ('sample',)
 ```
 
 Convert source units and sampling intervals before import. Document conversion and splits in the manifest. Run `python -B scripts/check_s08.py` for a self-contained synthetic replay.
+
+## Tải và xác minh dữ liệu mạng
+
+Chạy từ thư mục gốc với Python 3.11 và curl trên PATH. Lần tải đầu cần kết nối HTTPS và hệ thống tệp hỗ trợ hard link.
+
+```sh
+python -B scripts/network_data.py fetch
+python -B scripts/network_data.py verify
+python -B scripts/check_s09.py
+```
+
+Lệnh `fetch` tải các tệp còn thiếu, giữ nguyên hai ZIP và kiểm tra SHA-256 trước khi đặt tệp vào vị trí đích. Lệnh `verify` kiểm tra ngoại tuyến. Checker dùng dữ liệu giả. [Danh mục SHA-256](sources.sha256) ghi dấu vân tay tính cục bộ từ lần tải đầu qua HTTPS. Các giá trị này phát hiện thay đổi so với bản đã lấy, chưa được nhà cung cấp ký xác nhận.
+
+| Nguồn | Tệp gốc | Đơn vị đầu vào |
+| --- | --- | --- |
+| [Norway](https://skulddata.cs.umass.edu/traces/mmsys/2013/pathbandwidth/) | 86 log thuộc 11 tuyến | byte và ms ở cột 5 và 6 |
+| [Ghent](https://users.ugent.be/~jvdrhoof/dataset-4g/logs/logs_all.zip) | 1 ZIP chứa 40 log | byte và ms ở cột 5 và 6 |
+| [Ireland LTE](https://cs1dev.ucc.ie/misl/4G_Dataset/LTE_Dataset.zip) | 1 ZIP chứa 135 CSV | DL_bitrate theo kbit/s |
+
+Mỗi tệp trong `raw/` có bản ghi `.json` đi kèm chứa URL, thời điểm tải UTC, số byte và SHA-256. Nếu thiếu một phần của cặp hoặc checksum sai, kiểm tra và lưu riêng cả cặp trước khi tải lại. Công cụ không tự ghi đè. Quyền phân phối lại ba nguồn chưa được xác nhận. Giữ dữ liệu và bản ghi tải trên máy. Chưa chuyển đổi hay chia tập ở bước này.
