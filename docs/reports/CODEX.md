@@ -177,3 +177,85 @@ S02-OC đã đạt kiểm tra kỹ thuật. Giữ nguyên bản nộp và nhật
 - Bắt đầu 2026-12-20T10:07:18+07:00, kết thúc kiểm chứng 2026-12-20T10:07:51+07:00. Đã có FINAL SIGN-OFF của Antigravity. Code và test trùng hai SHA-256 trong cả ba nhật ký lượt 1. Đưa cả `ml/environments/playback.py` và `tests/test_playback.py` vào mốc tích hợp.
 - Đã chạy lại `python -B scripts/check_s01.py`, `python -B scripts/check_s02.py --fixtures-only`, `python -B scripts/check_s02.py`, hai module unittest và discovery. Đạt 18/18 fixture, 61 + 22 = 83/83 test. `python -B scripts/check_s02_scope.py` và `git diff --check` đạt. Kiểm tra lại ba trường hợp 31249/31250/31251 byte của lượt 1, trường hợp cuối đứng hình đúng 1/125000 s.
 - Kết luận S02 đạt. Giữ lưu ý đo lại chi phí kiểm tra trace trước khi train. [PR #3](https://github.com/LixusThinh/GoStreamRL/pull/3) đã đưa mốc giao việc S02 lên main trước lúc chốt. Bản đầy đủ tích hợp qua PR riêng về develop. Không thay đổi main trên GitHub.
+
+### S03 · S03-CX · giao lượt 1 · IN_PROGRESS
+
+- Bắt đầu 2026-12-20T10:09:36+07:00, kết thúc chuẩn bị 2026-12-20T10:14:07+07:00. [PR #4](https://github.com/LixusThinh/GoStreamRL/pull/4) đã tích hợp S02 vào develop tại `0b31fcd`. Nhánh `feature/s03-qoe-reward` tách từ đúng mốc này.
+- Đã cập nhật README, tạo [hợp đồng](../sessions/S03.md), [hai prompt](../sessions/S03_PROMPTS.md), hai tệp khởi tạo package evaluation và training, `tests/fixtures/s03_qoe.json`, `scripts/check_s03.py` và `scripts/check_s03_scope.py`. Giữ nguyên S01 và S02. Giao OpenCode hai module, Antigravity hai tệp unittest. Hai bên bắt đầu song song. Antigravity đối chiếu lại bản cuối theo SHA-256 OpenCode cung cấp.
+- Chốt cách tính theo segment với log tự nhiên, mốc 300 kbps, phạt 2,66 mỗi giây đứng hình sau khi phát. Loại startup khỏi mẫu số tỷ lệ đứng hình. Giữ QoE thô cho báo cáo, chỉ áp dụng clipping khi huấn luyện yêu cầu rõ. Chưa chạy huấn luyện hoặc so sánh policy.
+- Chạy lại hai checker S01, S02 và unittest discovery đạt 18/18 fixture và 83/83 test. `git diff --check` đạt. `python -B scripts/check_s03.py --fixtures-only` xác nhận 14/14 ca bằng timeline S02 và đồng nhất thức log của tích các phân số với Decimal 70 chữ số. Thử checker trong bộ nhớ với 14 báo cáo giả lập đúng và 7 biến thể sai. Bắt đủ lỗi phạt startup, phạt wait, đếm chuyển mức, tổng bị clip, sai tỷ lệ 5/9, bỏ qua clip khi bật và mất phạt 2,66 × 10⁻³⁰.
+- Checker đầy đủ trả mã 2 WAITING_IMPL do chưa có hai module. Chưa nghiệm thu sản phẩm S03. Kiểm tra phạm vi dùng commit thêm S03.md làm mốc sau khi xuất bản. Lượt sau cần chạy đủ lệnh, kiểm tra hash, phạm vi và đối chiếu trường hợp độc lập.
+
+### S03 · S03-CX · review lần 1 · IN_PROGRESS
+
+- Bắt đầu 2026-12-20T10:29:12+07:00. Nhánh `feature/s03-qoe-reward` tại `d8add0e`. Đã đọc báo cáo OpenCode READY_FOR_REVIEW và Antigravity WAITING_IMPL. Đối chiếu bốn file chưa được Git theo dõi, chạy hồi quy và xác minh độc lập. Chỉ nối nhật ký Codex.
+
+### S03 · S03-CX · kết luận lần 1 · CHANGES_REQUESTED
+
+- Bắt đầu 2026-12-20T10:29:12+07:00, kết thúc kiểm chứng 2026-12-20T10:30:43+07:00. Chỉ nối `docs/reports/CODEX.md`. OpenCode bàn giao lúc 10:21:00, sau mốc Antigravity kiểm tra lúc 10:20:01. Cả bốn hash trên đĩa khớp từng đường dẫn trong cả hai báo cáo. Antigravity vẫn ghi WAITING_IMPL. Lượt sau cần xác nhận bản đã sửa.
+- Python 3.11.9. Chạy `python -B scripts/check_s01.py`, `python -B scripts/check_s02.py`, `python -B scripts/check_s03.py --fixtures-only`, `python -B scripts/check_s03.py` đạt 6 + 12 + 14 fixture. Chạy unittest hai module cũ 83/83 và `-v tests.test_qoe tests.test_reward` 21/21. Discovery 104/104. `python -B scripts/check_s03_scope.py` và `git diff --check` đạt. Soát riêng bốn tệp mới, không có khoảng trắng cuối dòng.
+- Đối chiếu độc lập bằng Python stdin. Duyệt 6³ chuỗi bitrate dài 3 trên 4 phiên S02 gồm không stall, hai stall, offset kèm chờ và stall, stall 10⁻³⁰. Với P là mức trước, phần chất lượng sau phạt đổi mức bằng ln(min(R,P)² / (300·P)). Tính ln của tích bằng Decimal 80 chữ số rồi trừ 2,66 lần tổng stall. Đối chiếu tỷ lệ theo thời lượng video cộng stall, so bước online, tổng fsum, mean, số lần đổi, bất biến và clipping 0,25 hoặc 10. Khớp 864/864 phiên, 2.592 bước. Sai số tổng lớn nhất 3,552713678800501 × 10⁻¹⁵. Không chạy train hoặc đánh giá policy.
+- SHA-256 của bản đã kiểm
+  - `ml/evaluation/qoe.py` `1f1545710ce84bd76a171e195b8fcfb194b1930d587ee0ea609b2c9abc45b53b`
+  - `ml/training/reward.py` `53aabb419bd138c577f3cb5cd7f5b181ad0ae18b8176e4da6690fe80a41c51d0`
+  - `tests/test_qoe.py` `bb38acafa1486dee36e27946ae26775848b18bb011602371df2d34e3b88c1631`
+  - `tests/test_reward.py` `672f3812524d04a20082a2dd75ec209da77e4d998bb57fb2b329f1f77eade9dd`
+
+#### Phát hiện và quyết định
+
+1. **CX-01 · thấp · cần sửa trước khi đóng**. `ml/evaluation/qoe.py` dòng 127–133 trong score_step. Đặt `s = Fraction(1, 10**325)`. Gọi `score_step(1200, s, previous_kbps=300)` hoặc chạy `p = simulate_playback([1,1], [(125000,1-s),(125000,1)])` rồi `evaluate_qoe(p,[300,1200])`. S02 có đúng một stall, tỷ lệ 1/(2·10³²⁵). Phạt chính xác 2,66 × 10⁻³²⁵ đổi thành 0.0, raw và tổng đều 0.0. Rủi ro thực nghiệm rất thấp nhưng mất hoàn toàn phạt khi hai log triệt tiêu. Đặc tả chưa nói riêng về underflow. Codex làm rõ quy tắc xử lý kết quả không thể giữ khác 0 trong float ở bước chuyển phạt. Nếu stall dương và phạt sau chuyển bằng 0.0, báo ValueError qua cả hai API. Giữ 0 thật hợp lệ, không epsilon. Với s = Fraction(1, 10**324), phạt còn biểu diễn được ở 5e-324 nên giữ raw −5e-324. Giữ nguyên mean = total / n theo float, có thể ra −0.0 trong ca sát biên đó.
+2. **CX-02 · thấp · khoảng trống kiểm thử**. `tests/test_qoe.py` dòng 124–134 chỉ kiểm tra module trong ImportFrom. Thay nguồn đọc trong bộ nhớ bằng `from ml import training` hoặc `from .. import training as tr` thì test vẫn đạt. Kiểm tra thêm tên import từ ml và package cha. Code thực tế hiện không import training. Dòng 331–339 dùng 0.1 và 0.3, cả hai cùng cho kết quả đúng nếu thay bằng phép nhân float trực tiếp. Thêm 0.7 với expected chính xác `float(Fraction(931,500))` = 1.862, trong khi `2.66 * 0.7` ra 1.8619999999999999. So bằng đẳng thức để phân biệt.
+3. **CX-03 · thông tin**. `tests/test_qoe.py` dòng 348–354 ghi có wait và stall 6 s. Chạy đúng trace cho startup 2 s, wait 0 s, stall 5 s, raw bước chỉ số 2 là −15,551291798606496 và clip về −10. Sửa chú thích. Dòng 515–643 có 17 phần tử malformed_playbacks, báo cáo lượt 1 ghi 16. Đính chính khi nối nhật ký. Không sửa lịch sử hoặc đổi dữ liệu test.
+
+#### Prompt lượt 2
+
+**OpenCode**
+
+```text
+S03-OC lượt 2 tại D:\Projects\GoStreamRL, nhánh feature/s03-qoe-reward. Đọc AGENT.md, S03.md, kết luận S03-CX lần 1 trong docs/reports/CODEX.md và nhật ký riêng. Chỉ sửa ml/evaluation/qoe.py và nối docs/reports/OPENCODE.md. Xử lý CX-01 ở score_step khi stall chính xác dương nhưng phạt đổi thành 0.0. Ném ValueError, không epsilon, không clamp, giữ 0 thật và số dưới chuẩn khác 0. Kiểm tra cả evaluate_qoe. Không đổi mean, công thức, reward.py, test, fixture hay Git. Chạy lại các lệnh S03, báo kết quả và SHA-256 cuối của cả hai module. Dừng ở READY_FOR_REVIEW.
+```
+
+**Antigravity**
+
+```text
+S03-AG lượt 2 tại D:\Projects\GoStreamRL, nhánh feature/s03-qoe-reward. Đọc AGENT.md, S03.md, mục S03-CX lần 1 trong docs/reports/CODEX.md và hai báo cáo. Chỉ sửa tests/test_qoe.py và nối docs/reports/ANTIGRAVITY.md. Viết test CX-01 cho score_step và phiên S02 thật, kiểm tra 0, 10^-324 và 10^-325 bằng Fraction. Xử lý CX-02 và CX-03 theo nhật ký Codex. Giữ nguyên lịch sử báo cáo. Khi OpenCode giao hash cuối, review phần sửa, chạy lại toàn bộ lệnh S03 và xác nhận SHA-256 cả bốn file. Chưa đủ hash thì ghi WAITING_IMPL. Không sửa sản phẩm, fixture hoặc Git.
+```
+
+Hai bên bắt đầu song song. Antigravity xác nhận sau khi nhận hash cuối. Chưa tích hợp S03 hoặc mở S04.
+
+### S03 · S03-CX · review lần 2 · IN_PROGRESS
+
+- Bắt đầu 2026-12-20T10:52:25+07:00 tại `d8add0e` trên `feature/s03-qoe-reward`. Đối chiếu CX-01 đến CX-03, hai báo cáo lượt 2, bốn hash và chạy lại S01–S03. Chỉ nối nhật ký Codex.
+
+### S03 · S03-CX · kết luận lần 2 · ACCEPTED
+
+- Bắt đầu 2026-12-20T10:52:25+07:00, kết thúc kiểm chứng 2026-12-20T10:53:47+07:00. Nghiệm thu kỹ thuật S03 trên nhánh `feature/s03-qoe-reward` tại mốc giao việc `d8add0e` cộng bốn tệp chưa được Git theo dõi. Đã đọc READY_FOR_REVIEW của OpenCode và FINAL SIGN-OFF của Antigravity. Chỉ nối nhật ký Codex. Chưa stage, commit, push, merge hay mở S04.
+- Python 3.11.9. Đã chạy `python -B scripts/check_s01.py`, `python -B scripts/check_s02.py`, `python -B scripts/check_s03.py --fixtures-only` và `python -B scripts/check_s03.py`. Đạt 6 + 12 + 14 = 32/32 fixture. Unittest hai module cũ đạt 83/83, `python -B -m unittest -v tests.test_qoe tests.test_reward` đạt 15 + 7 = 22/22, `python -B -m unittest discover -s tests` đạt 105/105. `python -B scripts/check_s03_scope.py` và `git diff --check` đạt. Soát khoảng trắng riêng bốn tệp mới đạt.
+- Đọc SHA-256 bằng Get-FileHash và hashlib. Bốn hash khớp từng đường dẫn trong cả hai báo cáo lượt 2. Trong bộ nhớ, thay riêng các đoạn đã review trong qoe.py và test_qoe.py bằng bản lượt 1 thì lấy lại chính xác hai hash lượt 1. Hai tệp reward giữ nguyên.
+  - `ml/evaluation/qoe.py` `f0e1da60b8b7dc4108f924ff1662343f8fd2581aca89b0bddb4480a2d94fa624`
+  - `ml/training/reward.py` `53aabb419bd138c577f3cb5cd7f5b181ad0ae18b8176e4da6690fe80a41c51d0`
+  - `tests/test_qoe.py` `19b8de4e254eaf1d1948c48e05ea84de6f44675cbf4dc5b0c2cc7a18d6fc6957`
+  - `tests/test_reward.py` `672f3812524d04a20082a2dd75ec209da77e4d998bb57fb2b329f1f77eade9dd`
+- **CX-01 đã đóng.** Kiểm tra cả score_step và evaluate_qoe từ S02 trên 7 ca. Ngoài 0, 10⁻³²⁴ và 10⁻³²⁵, tính chính xác mốc s* = 25/(133·2¹⁰⁷⁴) khi phạt bằng nửa số float dương nhỏ nhất. s* và s*·(1−2⁻⁹⁰) gây ValueError, s*·(1+2⁻⁹⁰) giữ phạt 5e-324, 3·s* giữ 1e-323. Khi tổng −5e-324 chia hai, mean có thể là −0.0 theo phép chia float đã quy định. Tổng và tỷ lệ chính xác theo kiểu dữ liệu tương ứng.
+- **CX-02 đã đóng.** Stall 0,7 s trả đúng 1,862. Thử đưa 5 lỗi vào bộ nhớ qua unittest.mock, gồm hai dạng import bỏ sót ở lượt trước, nhân float trực tiếp và bỏ lỗi underflow ở từng API. Test bắt đủ 5/5.
+- **CX-03 đã đóng.** Mô phỏng lại đúng startup 2 s, wait 0 s, stall 5 s, raw bước chỉ số 2 là −15,551291798606496 và clip về −10. Xác nhận 17 phần tử malformed_playbacks và đính chính trong báo cáo mới.
+- Kiểm chứng độc lập qua stdin như lượt 1, dùng Decimal 80 chữ số. Đạt 864/864 phiên, 2.592 bước, sai số tổng lớn nhất 3,552713678800501 × 10⁻¹⁵. Chưa đánh giá policy hay chạy huấn luyện. Không còn lỗi chặn. Đợi chủ dự án giao tích hợp S03 và mở S04.
+
+#### Hai prompt giữ bản đã duyệt
+
+**OpenCode**
+
+```text
+S03-OC đã được Codex nghiệm thu lượt 2. Giữ nguyên code và báo cáo. Dừng tại S03, không thao tác Git. Chờ giao việc mới.
+```
+
+**Antigravity**
+
+```text
+S03-AG đã được Codex xác nhận FINAL SIGN-OFF. Giữ nguyên test và báo cáo. Không cần chạy lại hoặc ghi thêm nếu bản đã duyệt không đổi. Không thao tác Git. Chờ giao việc mới.
+```
+
+### S03 · S03-CX · chốt phiên · ACCEPTED
+
+- Bắt đầu 2026-12-20T10:57:08+07:00, kết thúc kiểm chứng 2026-12-20T10:58:01+07:00. Bốn SHA-256 khớp bản đã nghiệm thu và cả hai báo cáo lượt 2. Chạy lại checker S01, S02, S03 đạt 32/32 fixture. Unittest discovery đạt 105/105. Kiểm tra phạm vi S03 và git diff --check đạt.
+- [PR #5](https://github.com/LixusThinh/GoStreamRL/pull/5) đã đưa bản giao việc S03 vào main. Tích hợp hai module, hai tệp test và ba báo cáo vào develop. Tách thay đổi README thành PR tài liệu. Chưa có kết quả đánh giá policy hoặc huấn luyện.
