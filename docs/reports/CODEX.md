@@ -259,3 +259,72 @@ S03-AG đã được Codex xác nhận FINAL SIGN-OFF. Giữ nguyên test và b�
 
 - Bắt đầu 2026-12-20T10:57:08+07:00, kết thúc kiểm chứng 2026-12-20T10:58:01+07:00. Bốn SHA-256 khớp bản đã nghiệm thu và cả hai báo cáo lượt 2. Chạy lại checker S01, S02, S03 đạt 32/32 fixture. Unittest discovery đạt 105/105. Kiểm tra phạm vi S03 và git diff --check đạt.
 - [PR #5](https://github.com/LixusThinh/GoStreamRL/pull/5) đã đưa bản giao việc S03 vào main. Tích hợp hai module, hai tệp test và ba báo cáo vào develop. Tách thay đổi README thành PR tài liệu. Chưa có kết quả đánh giá policy hoặc huấn luyện.
+
+### S04 · S04-CX · tiếp tục phiên · IN_PROGRESS
+
+- Bắt đầu 2026-12-20T11:14:01+07:00 trên nhánh `feature/s04-abr-environment` sạch, cùng HEAD 2d10871 với nhánh GitHub và develop. Đã đọc hai bàn giao S03 và kết luận nghiệm thu. [PR #9](https://github.com/LixusThinh/GoStreamRL/pull/9) đưa các file S03 vào main, chưa có brief hoặc module S04. Mục tiêu là môi trường ABR theo bước, quan sát nhân quả và đối chiếu với S01–S03. Chuẩn bị hợp đồng, checker, fixture và phân công. Giữ nguyên các mốc cũ.
+
+### S04 · S04-CX · bàn giao lượt 1 · IN_PROGRESS
+
+- Bắt đầu 2026-12-20T11:14:01+07:00, kết thúc kiểm chứng ban đầu 2026-12-20T11:18:54+07:00. Đã thêm [brief](../sessions/S04.md), [hai prompt](../sessions/S04_PROMPTS.md), `scripts/check_s04.py`, `scripts/check_s04_scope.py`, `tests/fixtures/s04_abr.json`, `ml/environments/abr.py` và nối báo cáo này. Bản local chưa stage, commit hay push. Trước commit brief, kiểm soát phạm vi so đường dẫn với 2d10871 và kiểm tra tiền tố báo cáo. Sau commit dùng mốc thêm brief.
+- **Codex viết logic tích hợp** vì S02 chỉ có API cả phiên. Tải từng ô theo chỉ số 0–5 qua finish_time_exact_s, áp dụng quy tắc chờ và buffer S02 ngay trên bước hiện tại, gọi score_step và training_reward trước khi ghi lịch sử. result() dựng PlaybackResult từ các bước và gọi evaluate_qoe. Không sửa S01–S03. Quan sát có số đoạn còn lại, thời lượng hiện tại, buffer và phép đo lần tải trước. Không cấp kích thước chưa tải. Cần Antigravity kiểm tra độc lập, nhất là phần chuyển trạng thái có cùng quy tắc với S02. S01 vẫn kiểm tra cả trace khi tải, chưa đo hiệu năng huấn luyện.
+- SHA-256 `ml/environments/abr.py` là `57ee78c4a00b1055f4bdff9bce18cbbd42860893e31c12c5195da1449d7bfe43`. Checker S04 `3896f9d31fa638459f34bf8d0bd040fd8970af267d3561e7348dff5261c8af5a`. Fixture `fcedbbd69d9aed62eebbf6ea4ca3c2e59eabbc6c3d6bf59cf6a0e2ac88d0bea7`.
+- Python 3.11.9. Chạy checker S01–S03 đạt 6 + 12 + 14 ca. `python -B scripts/check_s04.py --fixtures-only` xác minh 8 đáp án, chạy không cờ đạt 8/8 cùng các kiểm tra nhân quả, reset, validation và lỗi S01/S03. `python -B scripts/check_s04.py --sweep` đối chiếu 6³ chuỗi trên 6 cấu hình với các tiền tố S02–S03, 835 phiên hoàn tất, 461 phiên cùng hết trace ở bước dự kiến, 2.797 bước thành công. Kiểm tra qua stdin với 10 biến thể sai trong bộ nhớ, cả 10 bị phát hiện. Không có kết quả benchmark policy.
+- Ca tính tay qua stdin dùng [1.5, 0, 1], offset 1/3, buffer tối đa 2, ba ô đã chọn 62500, 125000, 0 byte dài 2, 1, 1 giây, action 2, 0, 5. Xong lần đầu ở 2/3, chờ 1, yêu cầu lúc 5/3, xong ở 3, thông lượng 3/4 Mbps, stall 1/3. Tải 0 byte đúng cuối trace, phát xong ở 5. Tỷ lệ 1/13 và tổng thô gần −133/150 đúng dự kiến.
+- `python -B -m unittest discover -s tests` đạt 105/105 test S01–S03. `python -B scripts/check_s04_scope.py` và `git diff --check` đạt. Chưa có `tests/test_abr.py` và hai báo cáo S04. Chưa nghiệm thu. OpenCode tiếp quản module, Antigravity có thể thiết kế test song song rồi đối chiếu hash cuối. Sau bàn giao chạy lại các lệnh trong brief và một ca mới.
+
+### S04 · S04-CX · review lượt 1 · IN_PROGRESS
+
+- Bắt đầu 2026-12-20T11:29:42+07:00 trên feature/s04-abr-environment tại 2d10871. Kiểm tra hai bàn giao, hash, file chưa theo dõi, hồi quy và ca độc lập. Chỉ nối nhật ký Codex.
+
+### S04 · S04-CX · kết luận lượt 1 · IN_PROGRESS
+
+- Bắt đầu 2026-12-20T11:29:42+07:00, kết thúc kiểm chứng 2026-12-20T11:30:34+07:00. Bản hiện tại đạt kiểm tra kỹ thuật. Chưa đóng S04 vì [Antigravity](ANTIGRAVITY.md) ghi WAITING_IMPL lúc 11:23:02, trước khi [OpenCode](OPENCODE.md) ghi READY_FOR_REVIEW lúc 11:28:09. OpenCode không sửa module. Theo [brief](../sessions/S04.md), còn thiếu xác nhận của Antigravity đối với hash cuối OpenCode.
+- Đọc hai báo cáo và kiểm tra code, test, file chưa theo dõi. Get-FileHash và hashlib khớp cả hai báo cáo cho `ml/environments/abr.py` SHA-256 `57ee78c4a00b1055f4bdff9bce18cbbd42860893e31c12c5195da1449d7bfe43`, `tests/test_abr.py` SHA-256 `09e98d7c8de7b227ec5fb1fa70948f9acb019e9d02123589ab4e893b89990550`. Checker và fixture S04 khớp hash bàn giao. Tất cả báo cáo giữ nguyên tiền tố từ HEAD. Chỉ nối nhật ký Codex.
+- Python 3.11.9. Chạy lại `python -B scripts/check_s01.py`, `check_s02.py`, `check_s03.py` đạt 6 + 12 + 14 fixture. `python -B scripts/check_s04.py --fixtures-only` xác minh 8 đáp án. `python -B scripts/check_s04.py --sweep` đạt 8/8, các kiểm tra nhân quả, phát lại, khôi phục sau lỗi và validation. Cả 1.296 phiên khớp, gồm 835 hoàn tất, 461 hết trace như dự kiến và 2.797 bước thành công. `python -B -m unittest -v tests.test_abr` đạt 11/11, `python -B -m unittest discover -s tests` đạt 116/116. `python -B scripts/check_s04_scope.py`, `git diff --check` và soát khoảng trắng bảy file chưa theo dõi đều đạt.
+- Kiểm chứng mới qua `python -B -`, seed 42004. Dùng tổng byte tích lũy theo giây và bisect_left tìm thời điểm hoàn thành. Tính thời điểm phát hết phần đã tải T, thời điểm yêu cầu là max(now, T + duration − capacity), sau tải cập nhật T = max(T, finish) + duration. Dùng Decimal 60 chữ số tính log tích các hệ số min(R,P)²/(300·P) với P = R ở bước đầu, trừ phạt stall và kiểm tra clip 0,75. Không dùng S01–S03 làm đáp án. Khớp 600/600 phiên, 2.193 bước thành công, 364 phiên trọn vẹn (156 có cả wait và stall), 236 hết trace đúng bước và giữ nguyên quan sát. Đây là kiểm chứng mô phỏng, chưa đánh giá policy.
+- **CX-01 · thông tin, không chặn**. Chú thích `tests/test_abr.py:348` ghi lượt thứ hai xong lúc 1,0 s. Với trace [2,4,2,…], action 1 rồi 3, tải đầu xong lúc 1/2. Lượt hai tải 125000 byte trước giây 1 và 125000 byte ở 4 Mbps sau đó, xong đúng 5/4 s. Tái hiện trên đĩa khớp 5/4. Hai mốc đều trong tiền tố [0,3), assertion so sánh hai phiên vẫn đúng. Không có lỗi sản phẩm cần trả lại.
+
+#### Hai prompt xác nhận S04
+
+**Antigravity**
+
+```text
+S04-AG xác nhận cuối tại D:\Projects\GoStreamRL. Đọc AGENT.md, docs/sessions/S04.md, báo cáo S04-OC lượt 1, kết luận S04-CX lượt 1 và nhật ký riêng. Đối chiếu SHA-256 abr.py và test_abr.py trên đĩa với hai báo cáo. Nếu khớp, chỉ nối docs/reports/ANTIGRAVITY.md, ghi giờ đối chiếu, hai hash, đính chính chú thích CX-01 (5/4 s), dẫn lại kết quả đã chạy và xác nhận READY_FOR_REVIEW cùng FINAL SIGN-OFF nếu không còn lỗi. Nếu hash khác, review thay đổi và chạy lại toàn bộ lệnh S04 trước khi kết luận. Giữ nguyên code, test, fixture và Git.
+```
+
+**OpenCode**
+
+```text
+S04-OC lượt 1 đã đạt kiểm tra kỹ thuật. Giữ nguyên abr.py và báo cáo. Không cần chạy lại hoặc ghi thêm khi hash không đổi. Không thao tác Git, dừng ở S04.
+```
+
+### S04 · S04-CX · xác minh cuối · IN_PROGRESS
+
+- Bắt đầu 2026-12-20T11:36:03+07:00 tại 2d10871 trên feature/s04-abr-environment. Đối chiếu xác nhận Antigravity, kiểm tra lại bản đã review và điều kiện chốt S04. Chỉ nối nhật ký Codex.
+
+### S04 · S04-CX · chốt phiên · ACCEPTED
+
+- Bắt đầu 2026-12-20T11:36:03+07:00, kết thúc kiểm chứng 2026-12-20T11:36:31+07:00. Đã nhận [OpenCode READY_FOR_REVIEW](OPENCODE.md#L215) và [Antigravity FINAL SIGN-OFF lượt 2](ANTIGRAVITY.md#L410) lúc 11:35:20. Đủ điều kiện đóng S04 trên bản local của `feature/s04-abr-environment` tại `2d10871` cùng các file bàn giao chưa commit.
+- SHA-256 trên đĩa khớp cả ba báo cáo. `ml/environments/abr.py` là `57ee78c4a00b1055f4bdff9bce18cbbd42860893e31c12c5195da1449d7bfe43`, `tests/test_abr.py` là `09e98d7c8de7b227ec5fb1fa70948f9acb019e9d02123589ab4e893b89990550`. Cả bảy file chưa theo dõi trùng hash lượt review trước. Ba báo cáo giữ nguyên tiền tố từ HEAD. CX-01 đã được đính chính trong báo cáo Antigravity. Chú thích dòng 348 của test vẫn ghi 1,0 s thay vì 1,25 s, không ảnh hưởng assertion.
+- Python 3.11.9. Chạy lại checker S01–S03 và S04 với `--fixtures-only` rồi `--sweep`. Đạt 40/40 fixture và 1.296/1.296 phiên đối chiếu, gồm 835 hoàn tất, 461 hết trace đúng dự kiến và 2.797 bước thành công. `python -B -m unittest -v tests.test_abr` đạt 11/11, `python -B -m unittest discover -s tests` đạt 116/116. `python -B scripts/check_s04_scope.py`, `git diff --check` và soát khoảng trắng các file mới đều đạt.
+- Ba ca độc lập qua `python -B -` dùng trace [2,0,0,1,2], offset 1/4, capacity 3, clip 1, thời lượng [2,2,1], action [2,0,5], hai ô đầu 62500 và 125000 byte. Chờ 1 s, stall 3/2 s, throughput lượt hai 2/5 Mbps. Ô cuối 249999 hoặc 250000 byte cho end_s = 7, tỷ lệ 3/13, tổng thô −3,99. Với 250001 byte, TraceExhausted giữ nguyên quan sát. Cả ba khớp tính tay.
+- Không còn lỗi chặn. Chỉ nối báo cáo Codex. Chưa stage, commit, push, merge hoặc mở S05. Chưa đánh giá policy hay đo hiệu năng huấn luyện.
+
+#### Hai prompt kết phiên
+
+**OpenCode**
+
+```text
+S04-OC đã được nghiệm thu. Giữ nguyên module và báo cáo. Dừng tại S04, không thao tác Git, chờ phân công mới.
+```
+
+**Antigravity**
+
+```text
+S04-AG đã được xác nhận FINAL SIGN-OFF. Giữ nguyên test và báo cáo. Dừng tại S04, không thao tác Git, chờ phân công mới.
+```
+
+### S04 · S04-CX · tích hợp bản đã nghiệm thu · ACCEPTED
+
+- Bắt đầu 2026-12-20T13:39:18+07:00 trên feature/s04-abr-environment tại 2d10871. Chủ dự án giao commit, push và merge S04 vào develop. Kiểm tra lại đúng bản đã nghiệm thu trước khi tích hợp. Ghi mốc tích hợp trong mục mở S05.
