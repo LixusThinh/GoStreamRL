@@ -138,3 +138,11 @@ S01-OC đã đạt kiểm tra kỹ thuật trên e212e42. Giữ nguyên code và
 - Trên nhánh `feature/s01-trace-clock`, chạy lại `python -B scripts/check_scope.py`, `python -B scripts/check_s01.py`, `python -B -m unittest -v tests.test_trace_clock` và `git diff --check develop`. Đúng phạm vi, 6/6 fixture, 61/61 test, không lỗi khoảng trắng.
 - Chạy lại kiểm tra độc lập với seed 20261220. Sáu ca CX5, hai ca tính tay và 3000 ca phân số khớp, gồm 2092 hoàn thành và 908 hết trace. Đóng CX1–CX5 theo phạm vi simulator. Khi nối segment bắt buộc giữ Fraction qua `finish_time_exact_s`. API float chỉ phục vụ đầu ra tương thích.
 - Kết thúc xác minh S01 lúc 2026-12-20T09:27:29+07:00. Chốt để tích hợp vào `develop`. S02 tiếp tục với bộ đệm phát video, chưa train và chưa đưa vào `main`.
+
+### S02 · S02-CX · giao lượt 1 · IN_PROGRESS
+
+- Sau khi đóng S01, [PR #1](https://github.com/LixusThinh/GoStreamRL/pull/1) đã merge vào `develop` tại `d471a5838a8e2c81f88a0084ab6ff91cc27161f9`. Mở `feature/s02-playback-buffer` từ đúng commit này, giữ nguyên `main`.
+- Chuẩn bị giao việc từ 2026-12-20T09:29:03+07:00. [Đặc tả](../sessions/S02.md) và [hai prompt](../sessions/S02_PROMPTS.md) là tài liệu hiện hành. Đã cập nhật README, tạo fixture `tests/fixtures/s02_playback.json`, công cụ `scripts/check_s02.py` và `scripts/check_s02_scope.py`. Mốc phạm vi là commit thêm brief S02.
+- Chọn phát ngay khi đủ segment đầu, mặc định buffer 30 s, chủ động chờ trước yêu cầu để không làm rơi nội dung. Mạng và phát video cùng tiến lúc chờ. Sau segment cuối, phát nốt buffer độc lập với trace. Dùng Fraction xuyên suốt.
+- Đến 2026-12-20T09:31:39+07:00, `python -B scripts/check_s02.py --fixtures-only` khớp 12/12 timeline, gồm 9 lượt phát hoàn chỉnh và 3 trường hợp hết trace. Tự kiểm tra giao diện checker qua stdin trên 12 mẫu và xác nhận đã loại 6/6 biến thể sai, bao gồm làm tròn mốc CX5 và cộng trùng thời gian chờ. Đây là kiểm chứng bộ nghiệm thu, chưa phải kết quả code sản phẩm.
+- Chạy `python -B scripts/check_s02.py` trả WAITING_IMPL (2) đúng dự kiến. Đang chờ OpenCode viết `ml/environments/playback.py`, Antigravity viết `tests/test_playback.py` và review bản bàn giao. Chưa chấm S02. Khi có hai báo cáo, đối chiếu hash, chạy kiểm tra S01 và S02 cùng tình huống mới.

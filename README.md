@@ -2,35 +2,37 @@
 
 Đồ án VOD MPEG-DASH nghiên cứu cách giảm đứng hình khi lựa chọn bitrate bằng Double DQN. Go phục vụ video và chạy policy, Python mô phỏng và huấn luyện, TypeScript tích hợp dash.js.
 
-**Hiện tại** đã có khung dự án, server kiểm tra sức khỏe và hợp đồng S01. Chưa có simulator hoàn chỉnh, mô hình đã huấn luyện hay trình phát video. Chưa có kết quả thực nghiệm mới.
+**S01 đã nghiệm thu** trong [PR #1](https://github.com/LixusThinh/GoStreamRL/pull/1). Đồng hồ mạng dùng `finish_time_exact_s` và truyền trực tiếp `Fraction` khi nối các lượt tải. Chỉ dùng `finish_time_s` cho đầu ra dạng float. **S02 đang triển khai** mô phỏng bộ đệm, thời gian khởi động và đứng hình. Chưa huấn luyện mô hình hoặc triển khai player.
 
 ## Điều phối
 
-Đọc [AGENT.md](AGENT.md) trước khi sửa. Lixus giao [hai prompt S01](docs/sessions/S01_PROMPTS.md) cho hai công cụ riêng. [Hợp đồng S01](docs/sessions/S01.md) xác định API, đơn vị và ranh giới file. Không cần Go hoặc Docker cho S01.
+Đọc [AGENT.md](AGENT.md) trước khi sửa. Lixus giao [hai prompt S02](docs/sessions/S02_PROMPTS.md) theo [hợp đồng S02](docs/sessions/S02.md) trên nhánh `feature/s02-playback-buffer`. Xem [S01](docs/sessions/S01.md) và [bổ sung về số học chính xác](docs/reports/CODEX.md) khi tích hợp đồng hồ mạng. Không cần Go hoặc Docker cho hai phiên Python này.
 
 | Người thực hiện | Nội dung | Nhật ký |
 | --- | --- | --- |
-| OpenCode | Triển khai đồng hồ mạng | [OPENCODE.md](docs/reports/OPENCODE.md) |
+| OpenCode | Triển khai logic mô phỏng | [OPENCODE.md](docs/reports/OPENCODE.md) |
 | Antigravity | Kiểm thử độc lập và review | [ANTIGRAVITY.md](docs/reports/ANTIGRAVITY.md) |
 | Codex | Nghiệm thu cuối và điều phối phiên sau | [CODEX.md](docs/reports/CODEX.md) |
 
 ## Kiểm tra từ thư mục gốc
 
-Dùng Python 3.11 và Git. Hai lệnh sau kiểm tra đáp án fixture và so sánh phạm vi S01 với mốc bàn giao.
+Dùng Python 3.11 và Git. Kiểm tra hồi quy S01 và mốc giao S02 trước khi bắt đầu.
 
 ```powershell
-python -B scripts/check_s01.py --fixtures-only
-python -B scripts/check_scope.py
+python -B scripts/check_s01.py
+python -B -m unittest -v tests.test_trace_clock
+python -B scripts/check_s02.py --fixtures-only
+python -B scripts/check_s02_scope.py
 ```
 
 Khi đã có cả implementation và test độc lập, chạy thêm các lệnh sau.
 
 ```powershell
-python -B scripts/check_s01.py
-python -B -m unittest -v tests.test_trace_clock
+python -B scripts/check_s02.py
+python -B -m unittest discover -s tests
 ```
 
-Mốc SHA-256 hỗ trợ phát hiện sửa nhầm trước commit đầu tiên. Nó bỏ qua chính manifest và file bị Git ignore. Codex vẫn phải đọc diff, kiểm tra nhật ký và xác định quyền ghi từng agent.
+Mốc phạm vi S02 là commit đầu tiên thêm đặc tả S02 trên nhánh này. Công cụ so sánh cả file chưa được theo dõi, loại trừ file bị Git ignore. Codex đối chiếu thêm báo cáo và quyền ghi của từng agent.
 
 ## Khởi động server tối thiểu
 
