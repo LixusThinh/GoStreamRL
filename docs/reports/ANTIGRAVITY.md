@@ -360,3 +360,78 @@ Ghi nối tiếp theo [AGENT.md](../../AGENT.md). Mỗi lượt ghi giờ bắt 
   - Không phát hiện lỗi chặn nào còn tồn tại trên bản cuối (`qoe.py` `f0e1da60…`, `reward.py` `53aabb41…`). Toàn bộ CX-01, CX-02 và CX-03 đã được xử lý và kiểm chứng.
 - Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
   - Chuyển trạng thái sang **`READY_FOR_REVIEW`** và chốt **`FINAL SIGN-OFF`** cho S03. Dừng tại S03 để Codex đối chiếu 4 hash cuối và quyết định nghiệm thu `ACCEPTED`.
+
+### S04 · S04-AG · lượt 1 · WAITING_IMPL
+- Giờ bắt đầu / kết thúc: 2026-12-20T11:20:35+07:00 / 2026-12-20T11:23:02+07:00
+- Mục tiêu và phạm vi:
+  - Giai đoạn 1: Thiết kế độc lập `tests/test_abr.py` hoàn toàn từ brief [S04](../sessions/S04.md) trước khi đọc `ml/environments/abr.py`, báo cáo S04 của Codex/OpenCode, fixture hay checker; tự tính timeline `Fraction`, bitrate, throughput và điểm QoE bằng `Decimal` 70 chữ số cho ca mới.
+  - Giai đoạn 2: Đọc phần bàn giao S04 của Codex và OpenCode, review độc lập logic `ml/environments/abr.py` do Codex viết cùng mọi thay đổi, chạy toàn bộ bộ lệnh S01–S04 và báo SHA-256 code/test. Ghi `WAITING_IMPL` nếu thiếu báo cáo và hash cuối của OpenCode.
+  - Phạm vi ghi: chỉ `tests/test_abr.py` và nối `docs/reports/ANTIGRAVITY.md` trên nhánh `feature/s04-abr-environment`. Không sửa code sản phẩm, S01–S03, fixture hay thao tác Git.
+- File đã tạo hoặc sửa:
+  - `tests/test_abr.py` (tạo mới — **11 phương thức** unittest; SHA-256: `09e98d7c8de7b227ec5fb1fa70948f9acb019e9d02123589ab4e893b89990550`)
+  - `docs/reports/ANTIGRAVITY.md` (mục này)
+- Đã xong và bằng chứng:
+  - **Bộ kiểm thử độc lập `tests/test_abr.py` (11 phương thức)**:
+    - Exports & schema: `BITRATES_KBPS == (300, 750, 1200, 1850, 2850, 4300)`, `Observation`/`StepResult`/`EpisodeResult` `@dataclass(frozen=True)` đúng tên và thứ tự trường, chữ ký `ABREnvironment.__init__` có ba tham số keyword-only (`start_s=0`, `capacity_s=30`, `clip_abs=None`), sẵn sàng ngay không cần gọi `reset()`, thuộc tính chỉ đọc `env.observation`.
+    - Kịch bản 6 cột tính tay độc lập (`[2, 0, 0, 4, 0, 0, 0, 2, 2]`, `start_s = 1/2`, `capacity_s = 4`, actions `[5, 2, 0, 4, 1, 3]` qua đủ 6 mức bitrate với hàng kích thước không đơn điệu và bằng nhau): kiểm tra chính xác `Observation` từng bước, `last_throughput_mbps` loại trừ thời gian chờ chủ động (`4` Mbps ở bước 1) nhưng tính gộp đoạn mất mạng trong lúc tải (`4/5` Mbps ở bước 3), `0` byte trả `last_download_s = 0` và `last_throughput_mbps = None` (kể cả tại đúng cuối trace ở bước 5), đối chiếu trùng khớp tuyệt đối `EpisodeResult` với `simulate_playback` (S02, `end_s = 13`) và `evaluate_qoe` (S03, `rebuffer_ratio = 1/24`, `switch_count = 5`).
+    - Clipping hai chiều (`clip_abs = 10` và `clip_abs = 1.5`): chỉ thay đổi `step.reward`, giữ nguyên tuyệt đối `Observation`, `step.qoe` và `episode.qoe` (tổng thô `-13.3`, tỷ lệ `5/8`).
+    - Kiểm tra nhân quả / chống rò rỉ dữ liệu tương lai: thay đổi hậu tố `rates_mbps` chưa tải (cả tốc độ lẫn độ dài trace) và thay đổi 5 ô chưa chọn cùng hàng tương lai (kể cả `duration_s` hàng sau) không làm thay đổi bất kỳ `Observation`, `StepResult` hay `reward` nào ở tiền tố.
+    - Bảo toàn `Fraction` dưới 1 ulp (CX5 `[0.1 + 0.7, 4, 0, 0, 4]` vs `[0.8, 4, 0, 0, 4]`), tính nguyên tử khi gặp lỗi S01 (`TraceExhausted` trong lúc tải và trong lúc chờ), lỗi S03 (`ValueError` underflow `10^-325` s) và `action` sai (`ValueError`) — giữ nguyên trạng thái, không đánh dấu `done`, thử lại thành công không để lại lịch sử lỗi.
+    - Vòng đời & bất biến: `result()` sớm và `step()` sau `done` ném `RuntimeError`, `reset()` giữ đúng `start_s` khác `0` và giữ nguyên các snapshot `Observation`/`StepResult`/`EpisodeResult` đã trả, tải `0` byte tại `start_s == len(rates)`, bảo vệ chống đột biến list lồng list của caller và validation ngay trong `__init__` cho mọi hàng cuối và ô chưa chọn.
+    - Ghi nhận chỉnh sửa phía test: sửa sai số nhẩm tay `Fraction(1)` → `Fraction(5, 4)` ở `test_input_immutability_against_caller_mutation` (`125k` B còn lại trong `[1/2, 1)` ở 2 Mbps + `125k` B trong `[1, 5/4)` ở 4 Mbps) và bổ sung ca `test_zero_byte_segment_starting_at_exact_trace_end`.
+  - **Review độc lập logic `ml/environments/abr.py` do Codex viết** (161 dòng; SHA-256 `57ee78c4a00b1055f4bdff9bce18cbbd42860893e31c12c5195da1449d7bfe43`, khớp mục `S04 · S04-CX · bàn giao lượt 1` trong `docs/reports/CODEX.md`):
+    - Chuyển trạng thái (dòng 117–129): `wait = max(0, buffer + duration - capacity)`, `request = now + wait`, kiểm tra `request > len(rates)` → `TraceExhausted`, gọi `finish_time_exact_s`, `balance = buffer - wait - download`, `buffer = max(0, balance) + duration`, `stall = max(0, -balance)` khi `index > 0` else `0` — tương đương toán học hoàn toàn với S02, không có phép ép `float` trung gian.
+    - Thông lượng (dòng 135): `size / (125_000 * download)` dùng `Fraction` chia chính xác, trả `None` khi `download == 0` (`0` byte), tính gộp mất mạng trong lúc tải và loại chờ trước tải.
+    - Tính nguyên tử (dòng 141–145): chỉ ghi `_steps`, `_bitrates`, `_observation` sau khi cả S01, S03 `score_step`, `training_reward` và `Observation(...)` thành công; mọi ngoại lệ giữ nguyên hoàn toàn trạng thái trước đó.
+    - Validation & bất biến (dòng 47–85): kiểm tra đủ S01 (`finish_time_exact_s(..., 0)`), S02 (`_seconds`, `_snapshot` mọi ô/hàng cuối), S03 (`training_reward(0, clip_abs=clip_abs)`), lưu bản sao `tuple` bất biến; `result()` dựng `PlaybackResult` đúng cuối phiên (gồm phát nốt `end_s = finish_s + buffer_s`) và gọi `evaluate_qoe`.
+- Lệnh đã chạy, kết quả, số test, phần chưa chạy và lý do:
+  - `git status --short --branch`: nhánh `feature/s04-abr-environment...origin/feature/s04-abr-environment`.
+  - `python -B scripts/check_s01.py`: **`PASS` 6/6**.
+  - `python -B scripts/check_s02.py`: **`PASS` 12/12**.
+  - `python -B scripts/check_s03.py`: **`PASS` 14/14**.
+  - `python -B scripts/check_s04.py --fixtures-only`: `Verified 8 S04 references against S02 and S03`.
+  - `python -B scripts/check_s04.py --sweep`: **`PASS` 8/8 fixture**, `PASS causality, replay, error recovery and validation`, **`PASS sweep: 835 complete, 461 exhausted, 2797 successful steps`**.
+  - `python -B -m unittest -v tests.test_abr`: **`Ran 11 tests in 0.006s — OK`**.
+  - `python -B -m unittest discover -s tests`: **`Ran 116 tests in 0.101s — OK`** (61 S01 + 22 S02 + 22 S03 + 11 S04).
+  - `python -B scripts/check_s04_scope.py`: `S04 scope OK`.
+  - `git diff --check`: thoát 0, sạch.
+  - `Get-FileHash -Algorithm SHA256` (lúc 11:23:02+07:00):
+    - `ml/environments/abr.py`: `57ee78c4a00b1055f4bdff9bce18cbbd42860893e31c12c5195da1449d7bfe43` (bản Codex giao ban đầu)
+    - `tests/test_abr.py`: `09e98d7c8de7b227ec5fb1fa70948f9acb019e9d02123589ab4e893b89990550`
+  - Phần chưa xong và lý do: `docs/reports/OPENCODE.md` mới dừng ở S03 lượt 2, chưa có báo cáo tiếp quản S04 và SHA-256 cuối của OpenCode tại thời điểm 11:23:02+07:00.
+- Vấn đề, cách tái hiện, rủi ro còn lại:
+  - Trên bản `ml/environments/abr.py` hash `57ee78c4a00b1055f4bdff9bce18cbbd42860893e31c12c5195da1449d7bfe43` do Codex viết: **không phát hiện lỗi logic, sai kiểu, rò rỉ tương lai hay mất nguyên tử nào**.
+  - Ghi nhận nhẹ (không chặn, đúng hợp đồng): `ml/environments/abr.py` chưa khai báo `__all__` (không bắt buộc theo S04.md), và tương tự S02, mỗi bước gọi `finish_time_exact_s` kiểm tra lại toàn trace.
+  - Trạng thái ghi `WAITING_IMPL` do chưa có báo cáo và SHA-256 cuối của OpenCode để đối chiếu.
+- Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
+  - Dừng tại S04 với trạng thái **`WAITING_IMPL`** (đã bàn giao 11 test độc lập và kết quả review toàn bộ bản Codex `57ee78c4…`).
+  - Bước tiếp: sau khi OpenCode bàn giao `S04 · S04-OC · lượt 1` và SHA-256 cuối trong `docs/reports/OPENCODE.md`, đối chiếu hash: nếu giữ nguyên `57ee78c4…` thì xác nhận chốt `READY_FOR_REVIEW`; nếu OpenCode có sửa đổi thì review phần thay đổi và chạy lại toàn bộ lệnh S04 trước khi kết luận.
+
+### S04 · S04-AG · lượt 2 (FINAL SIGN-OFF) · READY_FOR_REVIEW
+- Giờ bắt đầu / kết thúc: 2026-12-20T11:35:09+07:00 / 2026-12-20T11:35:20+07:00
+- Mục tiêu và phạm vi: Xác nhận cuối (`FINAL SIGN-OFF`) cho S04 trên nhánh `feature/s04-abr-environment` sau khi OpenCode hoàn tất `S04 · S04-OC · lượt 1` và Codex hoàn tất kiểm chứng kỹ thuật `S04 · S04-CX · kết luận lượt 1`. Đối chiếu SHA-256 `ml/environments/abr.py` và `tests/test_abr.py` với hai báo cáo, đính chính chú thích CX-01 trong mục báo cáo này và chuyển `READY_FOR_REVIEW`. Chỉ nối `docs/reports/ANTIGRAVITY.md`; giữ nguyên code, test, fixture và Git.
+- File đã tạo hoặc sửa:
+  - `docs/reports/ANTIGRAVITY.md` (nối mục xác nhận này)
+- Đã xong và bằng chứng:
+  - **Đối chiếu SHA-256 khớp tuyệt đối** lúc `2026-12-20T11:35:09+07:00` giữa đĩa, `S04 · S04-OC · lượt 1`, `S04 · S04-CX · kết luận lượt 1` và bản đã review ở `S04 · S04-AG · lượt 1`:
+    - `ml/environments/abr.py`: `57ee78c4a00b1055f4bdff9bce18cbbd42860893e31c12c5195da1449d7bfe43`
+    - `tests/test_abr.py`: `09e98d7c8de7b227ec5fb1fa70948f9acb019e9d02123589ab4e893b89990550`
+  - **Đính chính CX-01 (thông tin, không sửa file test)**: chú thích tại `tests/test_abr.py:348` trong `test_future_trace_suffix_does_not_affect_observed_prefix` ghi lượt 1 (chỉ số 1) xong lúc `1.0` s; mốc chính xác với trace `[2, 4, 2, …]` và tải `125_000` B rồi `250_000` B là lượt đầu xong ở `1/2` s, lượt thứ hai tải `125_000` B trong `[1/2, 1)` và `125_000` B ở `4` Mbps trong `[1, 5/4)` nên xong đúng **`5/4` s** (`1.25` s). Cả hai mốc đều nằm trọn trong tiền tố chung `[0, 3)` và mọi assertion so sánh hai phiên vẫn hoàn toàn chính xác.
+  - Vì hai SHA-256 không thay đổi, xác nhận toàn bộ kết quả review logic và kết quả chạy lệnh nghiệm thu đã thực hiện ở `S04 · S04-AG · lượt 1` vẫn hợp lệ cho bản nộp cuối:
+    - `python -B scripts/check_s01.py`: 6/6 PASS
+    - `python -B scripts/check_s02.py`: 12/12 PASS
+    - `python -B scripts/check_s03.py`: 14/14 PASS
+    - `python -B scripts/check_s04.py --fixtures-only`: 8/8 verified
+    - `python -B scripts/check_s04.py --sweep`: 8/8 PASS, 835 complete, 461 exhausted, 2797 successful steps
+    - `python -B -m unittest -v tests.test_abr`: 11/11 OK
+    - `python -B -m unittest discover -s tests`: 116/116 OK
+    - `python -B scripts/check_s04_scope.py` và `git diff --check`: sạch, đúng phạm vi S04.
+- Lệnh đã chạy, kết quả, số test, phần chưa chạy và lý do:
+  - `git status --short --branch`: nhánh `feature/s04-abr-environment...origin/feature/s04-abr-environment`.
+  - `Get-FileHash -Algorithm SHA256 -LiteralPath ml/environments/abr.py,tests/test_abr.py`: khớp 100% với cả hai báo cáo OpenCode và Codex.
+  - `python -B scripts/check_s04_scope.py` và `git diff --check`: đạt, sạch.
+  - Phần chưa chạy: không cần chạy lại bộ test do cả hai SHA-256 trùng khớp nguyên vẹn bản đã chạy 116/116 test và 40/40 fixture + sweep ở lượt 1 (và đã được cả OpenCode lẫn Codex xác minh lại).
+- Vấn đề, cách tái hiện, rủi ro còn lại:
+  - Không có lỗi chặn nào còn tồn tại trên bản `57ee78c4a00b1055f4bdff9bce18cbbd42860893e31c12c5195da1449d7bfe43`.
+- Đang dừng ở đâu, bước tiếp và việc cần Codex quyết định:
+  - Chuyển trạng thái sang **`READY_FOR_REVIEW`** và chốt **`FINAL SIGN-OFF`** cho S04. Dừng tại S04 để Codex nghiệm thu `ACCEPTED` và đóng phiên.
