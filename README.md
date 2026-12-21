@@ -10,6 +10,8 @@ The [simulator](ml/environments/) supports deterministic replay of a prescribed 
 
 ## Reproducing the simulator checks
 
+Commands, counts, and a hand-checked example for this checkout are in [docs/portfolio/reproduce.md](docs/portfolio/reproduce.md). The 116-test and 40-fixture figures below are a historical reference, not a recount of the current tree.
+
 Use Git and Python 3.11. The Python simulator and its tests use only the standard library.
 
 ```bash
