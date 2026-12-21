@@ -10,7 +10,7 @@ The [simulator](ml/environments/) supports deterministic replay of a prescribed 
 
 ## Reproducing the simulator checks
 
-Commands, counts, and a hand-checked example for this checkout are in [docs/portfolio/reproduce.md](docs/portfolio/reproduce.md). The 116-test and 40-fixture figures below are a historical reference, not a recount of the current tree.
+[Run a two-segment example](docs/portfolio/reproduce.md) to see how a two-second outage affects playback. The guide includes expected output, hand calculations and the full test inventory.
 
 Use Git and Python 3.11. The Python simulator and its tests use only the standard library.
 
@@ -21,10 +21,13 @@ python -B scripts/check_s01.py
 python -B scripts/check_s02.py
 python -B scripts/check_s03.py
 python -B scripts/check_s04.py --sweep
+python -B scripts/check_s05.py --sweep
+python -B scripts/check_s06.py
+python -B scripts/check_s07.py
 python -B -m unittest discover -s tests
 ```
 
-The reference run used Python 3.11.9. All 116 unit tests and 40 fixture cases passed. The fixture checks and unit tests exercise overlapping behavior. These counts describe software verification and provide no estimate of policy performance.
+On Python 3.11.9, all 187 unit tests and seven checkers passed at `2c1d953`. The checkers cover 46 JSON fixture cases and additional synthetic inputs. These checks overlap and measure software behavior, not policy performance. The table covers the first four checkers.
 
 | Component | Verified behavior | Fixtures |
 | --- | --- | ---: |
