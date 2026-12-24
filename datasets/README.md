@@ -102,3 +102,11 @@ Quy ước phiên bản 1 dựa trên [mô tả phép đo của UCC](https://cor
 - Nhóm các khoảng thời gian giao nhau, kể cả hai đầu và giao bắc cầu, theo giờ ghi trong file. Đây là biện pháp phòng rò rỉ dữ liệu, chưa chứng minh các thiết bị cùng chuyến đi. Giữ cả nhóm trong cùng tập khi thiết kế đánh giá.
 
 Với phiên bản này, đoạn dài nhất chỉ đạt 60 giây. Chỉ dùng để kiểm tra dữ liệu và khảo sát đoạn ngắn. Chưa dùng làm tập đánh giá độc lập cho phiên dài. Không xem các đoạn cùng nguồn là các phiên độc lập.
+
+## Chia tập network-v1
+
+Sau khi kiểm tra snapshot S10, chạy `python -B scripts/split_traces.py` một lần để tạo `datasets/processed/splits-v1.json` ở máy local. Kiểm tra lại bằng `python -B scripts/check_s12.py`. Manifest khóa SHA-256 của index, tham chiếu source và từng CSV. Không ghi đè. Mọi thay đổi snapshot cần xem xét lại cách chia.
+
+Phương án v1 cố định theo tuyến trước khi cắt cửa sổ, không dùng seed hay kết quả policy. Trên 100060 giây Norway, bus, car, ferry và tram dùng huấn luyện (71950 s), train theo nghĩa tàu hỏa hai chiều dùng validation (11538 s), metro dùng test (16572 s). Chọn theo thời lượng gần 70/15/15 và tránh tách các nhóm có thể đo đồng thời. Giữ cả đoạn ngắn và tốc độ 0. Một log cách ly được ghi excluded. Ghent giữ riêng external_test (18018 s). Ireland-v1 chỉ dùng kiểm toán vì đoạn dài nhất 60 s.
+
+Kiểm tra giao thời gian Norway dùng phút địa phương trong tên log đến phút đó cộng một phút và mốc kết thúc cuối tính bằng ms. Đây là ước lượng, chưa xác minh đồng bộ đồng hồ. Mỗi tập validation và test Norway chỉ có một tuyến, khác cả phương tiện so với tập huấn luyện. Không suy rộng kết quả sang mọi tuyến hay xem các đoạn cùng log là độc lập.
