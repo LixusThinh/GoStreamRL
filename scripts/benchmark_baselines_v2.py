@@ -20,10 +20,26 @@ from ml.evaluation.benchmark import (BUFFER_CAPACITY_S, SLICE_START_S, WINDOW_S,
                                      format_row, format_summary)
 from ml.environments.episodes import Window
 from ml.evaluation.paired import Scenario, compare_baselines
+from ml.environments.abr import ABREnvironment
+from ml.evaluation.oracle import oracle_actions
+from ml.evaluation.rollout import run_policy
 
 NETWORK = ROOT / "datasets" / "processed" / "network-v2"
 MANIFESTS = ROOT / "datasets" / "manifests"
 STARLINK_MAX_WINDOWS = 200
+SEGMENTS = cbr_video_segments()
+
+
+class _Replay:
+    def __init__(self, actions):
+        self.actions, self.i = actions, 0
+
+    def reset(self):
+        self.i = 0
+
+    def select_action(self, observation):
+        self.i += 1
+        return self.actions[self.i - 1]
 MODES = ("zero", "hold_last", "long_zero")
 
 
@@ -37,15 +53,19 @@ def entries(folder, rows, digest_key, id_key="trace_id", group_key="split_group"
              r.get(group_key, r[id_key])) for r in rows]
 
 
+CONFIG = {"window_s": WINDOW_S}
+
+
 def windows_for(items, stride_cap=None):
+    window_s = CONFIG["window_s"]
     out = []
     for file, digest, source, group in items:
         data = (NETWORK / file).read_bytes()
         if sha256(data).hexdigest() != digest:
             raise ValueError(f"sha256 mismatch: {file}")
         seconds = data.count(b"\n") - 1
-        for start in range(0, seconds - WINDOW_S + 1, WINDOW_S):
-            out.append(Window(source, group, "n/a", file, digest, start, WINDOW_S))
+        for start in range(0, seconds - window_s + 1, window_s):
+            out.append(Window(source, group, "n/a", file, digest, start, window_s))
     if stride_cap and len(out) > stride_cap:
         step = len(out) / stride_cap
         out = [out[int(i * step)] for i in range(stride_cap)]
@@ -62,8 +82,22 @@ def run(windows):
         by_name[name] = w
         scenarios.append(Scenario(name, cache[w.file][w.start_s:w.start_s + w.duration_s], segments,
                                   SLICE_START_S, BUFFER_CAPACITY_S))
+    if not scenarios:
+        return {"windows": 0, "traces": 0, "groups": 0, "oracle_completed": 0, "oracle_mean_qoe_matched": None,
+                "oracle_mean_qoe_all": None, "summaries": [], "matched": 0, "rows": []}
     comparison = compare_baselines(scenarios)
-    return {"windows": len(windows), "traces": len({w.file for w in windows}),
+    oracle = {}
+    for scenario in scenarios:
+        found = oracle_actions(scenario.rates_mbps, segments, BUFFER_CAPACITY_S)
+        if found is not None:
+            env = ABREnvironment(scenario.rates_mbps, segments, capacity_s=BUFFER_CAPACITY_S)
+            oracle[scenario.name] = float(run_policy(env, _Replay(found[0])).qoe.mean_qoe)
+    matched = set(comparison.matched_names)
+    on_matched = [v for k, v in oracle.items() if k in matched]
+    return {"oracle_completed": len(oracle),
+            "oracle_mean_qoe_matched": sum(on_matched) / len(on_matched) if on_matched else None,
+            "oracle_mean_qoe_all": sum(oracle.values()) / len(oracle) if oracle else None,
+            "windows": len(windows), "traces": len({w.file for w in windows}),
             "groups": len({w.group for w in windows}),
             "summaries": [format_summary(s) for s in comparison.summaries],
             "matched": len(comparison.matched_names),
@@ -73,10 +107,13 @@ def run(windows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--window-s", type=int, default=WINDOW_S)
+    parser.add_argument("--modes", nargs="+", default=["zero"], choices=MODES)
     args = parser.parse_args()
+    CONFIG["window_s"] = args.window_s
     rows = [r for r in read("network_traces.csv") if r["status"] == "converted"]
-    report = {"provisional": True, "note": "split v2 not final; test reserved", "sets": {}}
-    for mode in MODES:
+    report = {"provisional": True, "window_s": args.window_s, "note": "split v2 not final; test reserved", "sets": {}}
+    for mode in args.modes:
         for split in ("train", "validation"):
             sel = [r for r in rows if r["split"] == split]
             report["sets"][f"{split}/{mode}"] = run(windows_for(entries(mode, sel, f"csv_sha256_{mode}")))
@@ -105,6 +142,7 @@ def main():
         stream.write(json.dumps(report, indent=1, sort_keys=True, allow_nan=False) + "\n")
     for key, value in report["sets"].items():
         cells = [f"{s['policy'][:6]} {s['completed']}/{value['windows']}" for s in value["summaries"]]
+        cells.append(f"ORACLE {value['oracle_completed']}/{value['windows']}")
         print(f"{key:28s} traces={value['traces']:4d} groups={value['groups']:3d} matched={value['matched']:4d}  " + "  ".join(cells))
 
 
