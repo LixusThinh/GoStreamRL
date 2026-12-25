@@ -110,3 +110,13 @@ Sau khi kiểm tra snapshot S10, chạy `python -B scripts/split_traces.py` mộ
 Phương án v1 cố định theo tuyến trước khi cắt cửa sổ, không dùng seed hay kết quả policy. Trên 100060 giây Norway, bus, car, ferry và tram dùng huấn luyện (71950 s), train theo nghĩa tàu hỏa hai chiều dùng validation (11538 s), metro dùng test (16572 s). Chọn theo thời lượng gần 70/15/15 và tránh tách các nhóm có thể đo đồng thời. Giữ cả đoạn ngắn và tốc độ 0. Một log cách ly được ghi excluded. Ghent giữ riêng external_test (18018 s). Ireland-v1 chỉ dùng kiểm toán vì đoạn dài nhất 60 s.
 
 Kiểm tra giao thời gian Norway dùng phút địa phương trong tên log đến phút đó cộng một phút và mốc kết thúc cuối tính bằng ms. Đây là ước lượng, chưa xác minh đồng bộ đồng hồ. Mỗi tập validation và test Norway chỉ có một tuyến, khác cả phương tiện so với tập huấn luyện. Không suy rộng kết quả sang mọi tuyến hay xem các đoạn cùng log là độc lập.
+
+## Manifest v2 và hai chế độ điền gap
+
+```sh
+python -B scripts/build_dataset_manifest.py
+```
+
+Lệnh đọc lại Norway và Ghent đã xác minh, từ chối ghi đè `processed/network-v2/`. Kết quả: `datasets/manifests/network_traces.csv` và `splits_v2.csv` (theo dõi bằng Git), cùng CSV một chuỗi liên tục cho `hold_last` và `zero` trong `processed/network-v2/` (không theo dõi). Nhóm split là tuyến và ngày, không tách theo cửa sổ. Ghent là `ood_test`. License mọi nguồn là `UNKNOWN`. Xem [experiments/S08A.md](../experiments/S08A.md).
+
+Ba biến thể nằm cạnh nhau: `hold_last`, `zero` (trải đều khoảng đo dài), `long_zero` (khoảng đo dài coi là mất mạng) và `stress` (copy Norway chèn outage Markov, nhãn riêng, bảng `stress_traces.csv`).
