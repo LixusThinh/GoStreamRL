@@ -1,0 +1,34 @@
+{
+  "buffer_capacity_s": 30,
+  "gap_mode_for_training": "zero",
+  "license_status": "UNKNOWN for all sources; Belgium and Ireland 5G replies pending",
+  "lock_version": 1,
+  "manifest_sha256": {
+    "fcc_distribution.json": "74753ef96620d1e7b3940cd4870fccec8d32960cdae657021fbce2bbc84f9dd1",
+    "fcc_synthetic.csv": "807d1c97eadddfb6d11e164c9407cf849f2b8b1d48ecd8618c839a7b00573925",
+    "network_traces.csv": "e610f4d071f9ada80b6636c2f07f441d9f2c645d28e39c0a2af5cb6724c57564",
+    "oboe_traces.csv": "58651e31f76097f69b0eb5adfb53a1649fc1d8dad4745635d6a3385aeb2a8a6f",
+    "splits_v2.csv": "527a62c3e0cf0e4e9dee6396eba8c663c249205e1bea6f1580f28f0878c71b4d",
+    "starlink_traces.csv": "3a61d958ce35e18066eb6f89054852db4b5f3d4f71061b161242717bde292fc1",
+    "stress_traces.csv": "1652dc8ec1ec269719c90d7a1ec4312298ae28a2ac8a972387cf267e39f76aa1"
+  },
+  "reserved": "test is never used for development; ood_test, oboe, starlink and synthetic are evaluation only",
+  "secondary_window_note": "Oboe (~178 s) and FCC synthetic (200 s) are shorter than 240 s; report them at 192 s only.",
+  "secondary_window_s": 192,
+  "split_rule": "route-day-v1",
+  "split_seed": 20261225,
+  "standard_window_s": 240,
+  "video": {
+    "kind": "synthetic_cbr",
+    "ladder_kbps": [
+      300,
+      750,
+      1200,
+      1850,
+      2850,
+      4300
+    ],
+    "segment_s": 4,
+    "segments": 48
+  }
+}
